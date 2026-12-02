@@ -23,7 +23,9 @@ namespace GnuPlotScripting
     Data(std::string&& embedded_data);
     Data(const std::string& embedded_data);
 
-    Data& operator=(const Data&) = default;  // block object slicing
+    // protected copy: blocks object slicing (Data d = data_vector;)
+    Data(const Data&)            = default;
+    Data& operator=(const Data&) = default;
 
    public:
     const std::string& uuid() const;

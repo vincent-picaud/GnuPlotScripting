@@ -14,9 +14,9 @@ namespace GnuPlotScripting
     unsigned int
     random_char()
     {
-      static std::random_device rd;
-      static std::mt19937 gen(rd());
-      static std::uniform_int_distribution<> dis(0, 255);
+      // thread_local: Data can be created from several threads
+      thread_local std::mt19937 gen(std::random_device{}());
+      thread_local std::uniform_int_distribution<> dis(0, 255);
       return dis(gen);
     }
 

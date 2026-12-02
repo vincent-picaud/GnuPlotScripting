@@ -52,6 +52,16 @@ Windows too, but I haven't checked yet: feedback is welcome!
 ** News
 
    - [2026-12-02 Wed] \\
+     - *Not released yet*
+     - =Script_Pipe= throws a =std::runtime_error= when gnuplot stops
+       while you are writing to it (the =SIGPIPE= signal used to kill
+       your program).
+     - =Data= objects can be created from several threads.
+     - A =Data= can no longer be copied into a plain =Data= (=Data d =
+       data_vector;=), which used to slice the object. Copying a
+       =Data_Vector= into a =Data_Vector=, etc., works as before.
+
+   - [2026-12-02 Wed] \\
      - *Version v1.2.0*
      - Works with recent {fmt} versions (8.0 or later), in C++17 and
        C++20.
@@ -863,7 +873,8 @@ happens when the object is destroyed:
   inactive.
 
 If gnuplot cannot be started, the constructor throws a
-=std::runtime_error=.
+=std::runtime_error=. So do =free_form()= and =flush()= if gnuplot
+stops while you are writing to it.
 
 ** Global_Config class
 

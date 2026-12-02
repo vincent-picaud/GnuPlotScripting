@@ -9,6 +9,11 @@
 #include <set>
 #include <stdexcept>
 
+#if !defined(_WIN32)
+#include <pthread.h>
+#include <signal.h>
+#endif
+
 namespace GnuPlotScripting
 {
   ////////////
@@ -44,7 +49,14 @@ namespace GnuPlotScripting
   {
     if (_pimpl)
     {
-      flush();
+      // A destructor must not throw (flush() throws if gnuplot stopped)
+      try
+      {
+        flush();
+      }
+      catch (...)
+      {
+      }
     }
   }
 
@@ -197,11 +209,67 @@ namespace GnuPlotScripting
 
   namespace
   {
+#if !defined(_WIN32)
+    // Writing to a pipe whose reader (gnuplot) stopped raises SIGPIPE,
+    // which kills the program by default. While this guard lives,
+    // SIGPIPE is blocked in the current thread, so the write fails
+    // with EPIPE instead. A SIGPIPE raised meanwhile is then consumed,
+    // and the signal mask restored. The program's own SIGPIPE handling
+    // is left untouched.
+    class Sigpipe_Guard
+    {
+      sigset_t _sigpipe;
+      sigset_t _old_mask;
+      bool _was_pending;
+
+      static bool
+      is_pending()
+      {
+        sigset_t pending;
+        sigpending(&pending);
+        return sigismember(&pending, SIGPIPE) == 1;
+      }
+
+     public:
+      Sigpipe_Guard()
+      {
+        sigemptyset(&_sigpipe);
+        sigaddset(&_sigpipe, SIGPIPE);
+        _was_pending = is_pending();
+        pthread_sigmask(SIG_BLOCK, &_sigpipe, &_old_mask);
+      }
+      ~Sigpipe_Guard()
+      {
+        if (!_was_pending && is_pending())
+        {
+          int signal;
+          sigwait(&_sigpipe, &signal);
+        }
+        pthread_sigmask(SIG_SETMASK, &_old_mask, nullptr);
+      }
+      Sigpipe_Guard(const Sigpipe_Guard&) = delete;
+      Sigpipe_Guard& operator=(const Sigpipe_Guard&) = delete;
+    };
+#else
+    // No SIGPIPE on Windows
+    struct Sigpipe_Guard
+    {
+    };
+#endif
+
+    [[noreturn]] void
+    throw_cannot_write()
+    {
+      throw std::runtime_error("GnuPlotScripting: cannot write to gnuplot (has it stopped?)");
+    }
+
     struct Script_Pipe_Interface_Impl : public Script::Interface
     {
       static void
       close_pipe(std::FILE* fp)
       {
+        // pclose() writes what is left in the buffer
+        Sigpipe_Guard guard;
 #if defined(_WIN32)
         _pclose(fp);
 #else
@@ -242,15 +310,16 @@ namespace GnuPlotScripting
       write(const std::string& s)
       {
         assert(_pipe);
-        std::fputs(s.c_str(), _pipe.get());
+        Sigpipe_Guard guard;
+        if (std::fputs(s.c_str(), _pipe.get()) == EOF) throw_cannot_write();
       }
 
       void
       flush()
-
       {
         assert(_pipe);
-        std::fflush(_pipe.get());
+        Sigpipe_Guard guard;
+        if (std::fflush(_pipe.get()) == EOF) throw_cannot_write();
       }
 
       Script_Pipe_Interface_Impl(Script_Pipe_Mode_Enum script_pipe_mode)

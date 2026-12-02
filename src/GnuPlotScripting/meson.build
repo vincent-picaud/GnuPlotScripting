@@ -22,14 +22,17 @@ GnuPlotScripting_sources = [
   'script.cpp',
 ]
 
+# pthread_sigmask() (SIGPIPE handling of Script_Pipe)
+threads_dep = dependency('threads')
+
 GnuPlotScripting_lib = library('GnuPlotScripting',
 			       include_directories : inc,
-			       dependencies : [fmt_dep],
+			       dependencies : [fmt_dep, threads_dep],
 			       install : true,
 			       sources: [GnuPlotScripting_headers,GnuPlotScripting_sources])
 
 GnuPlotScripting_dep = declare_dependency(include_directories : inc,
-					  dependencies : [fmt_dep],
+					  dependencies : [fmt_dep, threads_dep],
 					  link_with : GnuPlotScripting_lib)
 
 install_headers(GnuPlotScripting_headers,

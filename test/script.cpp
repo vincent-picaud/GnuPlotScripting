@@ -83,3 +83,28 @@ TEST(Script_File, file_name_is_quoted_for_the_shell)
   EXPECT_EQ(log[1], "Running  : test -f 'l'\\''essai $HOME `false`.gp'");
 }
 #endif
+
+#if !defined(_WIN32)
+TEST(Script_Pipe, throws_instead_of_dying_when_gnuplot_stops)
+{
+  // "true" stands for a gnuplot that stops at once: writing to the
+  // pipe raises SIGPIPE, which must not kill the program
+  global_config().set_logger();
+  global_config().set_gnuplot_exe("true");
+  {
+    Script_Pipe pipe(Script_Pipe_Mode_Enum::Not_Persistent);
+
+    // more than a pipe buffer (64 KiB): the writes must reach the
+    // closed pipe
+    const std::string line(1000, 'x');
+    EXPECT_THROW(
+        {
+          for (int i = 0; i < 1000; ++i) pipe.free_form(line);
+          pipe.flush();
+        },
+        std::runtime_error);
+  }  // the destructor must neither throw nor die
+  global_config().set_gnuplot_exe("gnuplot");
+  global_config().set_default_logger();
+}
+#endif
