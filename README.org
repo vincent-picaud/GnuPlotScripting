@@ -52,7 +52,7 @@ Windows too, but I haven't checked yet: feedback is welcome!
 ** News
 
    - [2026-12-02 Wed] \\
-     - *Not released yet*
+     - *Version v1.3.0*
      - =Script_Pipe= throws a =std::runtime_error= when gnuplot stops
        while you are writing to it (the =SIGPIPE= signal used to kill
        your program).
