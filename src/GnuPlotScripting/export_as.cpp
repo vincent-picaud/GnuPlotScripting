@@ -4,18 +4,10 @@
 #include <fmt/format.h>
 
 #include <cassert>
-#include <optional>
+#include <stdexcept>
 
 namespace GnuPlotScripting
 {
-  Export_As::Export_As(pimpl_type&& pimpl) : _pimpl(std::move(pimpl)) { assert(_pimpl); }
-
-  std::string
-  Export_As::export_as(const std::filesystem::path& filename) const
-  {
-    return _pimpl->export_as(filename);
-  }
-
   //////////////////
   // Some helpers //
   //////////////////
@@ -47,237 +39,208 @@ namespace GnuPlotScripting
       quoted += '\'';
       return quoted;
     }
-
-    std::string
-    script_generator_helper(const std::string& terminal,
-                            const std::string& extension,
-                            const std::filesystem::path& filename,
-                            const std::string& options)
-    {
-      std::filesystem::path filename_ext = change_filename_extension(filename, extension);
-
-      if (global_config().has_logger())
-      {
-        global_config().set_log_message(fmt::format("Exported : {}", filename_ext.string()).c_str());
-      }
-
-      return fmt::format(
-          "set terminal push\n"
-          "set terminal {} {}\n"
-          "set output {}\n"
-          "replot\n"
-          "set terminal pop\n",
-          terminal,
-          options,
-          single_quoted(filename_ext.string()));
-    }
-    std::string
-    script_generator_helper(const std::string& terminal,
-                            const std::filesystem::path& filename,
-                            const std::string& options)
-    {
-      return script_generator_helper(terminal, terminal, filename, options);
-    }
-
-    //////////////// Common Options ////////////////
-    //
-    std::string
-    free_form_to_string(const std::string& option)
-    {
-      if (!option.empty())
-      {
-        return option + " ";
-      }
-      return "";
-    }
-
-    std::string
-    boolean_option_to_string(const std::optional<bool>& option,
-                             const char* const form_true,
-                             const char* const form_false,
-                             const char* const form_undef = "")
-    {
-      if (option.has_value())
-      {
-        if (*option)
-        {
-          return form_true;
-        }
-        else
-        {
-          return form_false;
-        }
-      }
-      return form_undef;
-    }
-
-    // An empty header means no header. The header is single quoted,
-    // as a LaTeX header holds backslashes that gnuplot would interpret
-    // in a double quoted string.
-    std::string
-    header(const std::string& option)
-    {
-      if (option.empty())
-      {
-        return "noheader ";
-      }
-      return "header " + single_quoted(option) + " ";
-    }
   }
 
-#define SETTER(CLASS, KEYWORD)             \
-  CLASS& CLASS::set_##KEYWORD(bool yes_no) \
-  {                                        \
-    impl()._##KEYWORD = yes_no;            \
-                                           \
-    return *this;                          \
-  }                                        \
-  CLASS& CLASS::set_##KEYWORD()            \
-  {                                        \
-    impl()._##KEYWORD.reset();             \
-                                           \
-    return *this;                          \
+  ///////////////
+  // Export_As //
+  ///////////////
+  //
+  Export_As::Export_As(const char* terminal, const char* extension, std::size_t option_count)
+      : _terminal(terminal), _extension(extension), _options(option_count)
+  {
+  }
+
+  void
+  Export_As::set_free_form_option(const std::string& free_form)
+  {
+    _free_form = free_form;
+  }
+
+  void
+  Export_As::set_size_option(double width, double height)
+  {
+    if (!(width > 0 && height > 0))
+    {
+      throw std::invalid_argument(
+          fmt::format("GnuPlotScripting: invalid size {}x{}, must be positive", width, height));
+    }
+    _size = fmt::format("size {},{}", width, height);
+  }
+
+  void
+  Export_As::reset_size_option()
+  {
+    _size.clear();
+  }
+
+  void
+  Export_As::set_option(std::size_t option, const std::string& value)
+  {
+    assert(option < _options.size());
+    _options[option] = value;
+  }
+
+  void
+  Export_As::set_option(std::size_t option,
+                        const std::optional<bool>& yes_no,
+                        const char* yes,
+                        const char* no)
+  {
+    set_option(option, yes_no.has_value() ? (*yes_no ? yes : no) : "");
+  }
+
+  std::string
+  Export_As::export_as(const std::filesystem::path& filename) const
+  {
+    // each option is followed by a space
+    std::string options;
+    if (!_free_form.empty()) options += _free_form + " ";
+    if (!_size.empty()) options += _size + " ";
+    for (const auto& option : _options)
+    {
+      if (!option.empty()) options += option + " ";
+    }
+
+    const std::filesystem::path filename_ext = change_filename_extension(filename, _extension);
+
+    if (global_config().has_logger())
+    {
+      global_config().set_log_message(fmt::format("Exported : {}", filename_ext.string()).c_str());
+    }
+
+    return fmt::format(
+        "set terminal push\n"
+        "set terminal {} {}\n"
+        "set output {}\n"
+        "replot\n"
+        "set terminal pop\n",
+        _terminal,
+        options,
+        single_quoted(filename_ext.string()));
+  }
+
+  // Defines set_NAME(bool) and set_NAME() (back to gnuplot's default)
+  // for an option written YES or NO
+#define GNUPLOTSCRIPTING_YES_NO_SETTER(FORMAT, NAME, OPTION, YES, NO) \
+  FORMAT& FORMAT::set_##NAME(bool yes_no)                             \
+  {                                                                   \
+    set_option(OPTION, yes_no, YES, NO);                              \
+    return *this;                                                     \
+  }                                                                   \
+  FORMAT& FORMAT::set_##NAME()                                        \
+  {                                                                   \
+    set_option(OPTION, std::nullopt, YES, NO);                        \
+    return *this;                                                     \
+  }
+
+  // Defines set_NAME(), which writes VALUE for an option
+#define GNUPLOTSCRIPTING_VALUE_SETTER(FORMAT, NAME, OPTION, VALUE) \
+  FORMAT& FORMAT::set_##NAME()                                     \
+  {                                                                \
+    set_option(OPTION, VALUE);                                     \
+    return *this;                                                  \
+  }
+
+  // The options of each format, in the order in which gnuplot gets
+  // them
+  namespace
+  {
+    namespace PNG_Option
+    {
+      enum : std::size_t
+      {
+        enhanced,
+        transparent,
+        interlace,
+        count
+      };
+    }
+    namespace EPSLATEX_Option
+    {
+      enum : std::size_t
+      {
+        standalone,
+        color,
+        clip,
+        header,
+        count
+      };
+    }
+    namespace SVG_Option
+    {
+      enum : std::size_t
+      {
+        dynamic_fixed,
+        solid_dashed,
+        enhanced,
+        count
+      };
+    }
+    namespace TGIF_Option
+    {
+      enum : std::size_t
+      {
+        portrait_landscape,
+        solid_dashed,
+        color,
+        count
+      };
+    }
+    namespace PNGCairo_Option
+    {
+      enum : std::size_t
+      {
+        enhanced,
+        transparent,
+        crop,
+        color,
+        count
+      };
+    }
+    namespace PDFCairo_Option
+    {
+      enum : std::size_t
+      {
+        enhanced,
+        color,
+        count
+      };
+    }
   }
 
   /////////
   // PNG //
   /////////
   //
-  struct PNG::PNG_Interface final : public Export_As::Interface
-  {
-    std::string _free_form;
-    std::optional<bool> _enhanced;
-    std::optional<bool> _transparent;
-    std::optional<bool> _interlace;
+  PNG::PNG() : Export_As_Format_With_Size("png", "png", PNG_Option::count) {}
 
-    PNG::PNG_Interface*
-    clone() const
-    {
-      return new PNG::PNG_Interface(*this);
-    };
-
-    std::string
-    export_as(const std::filesystem::path& filename) const
-    {
-      std::string options =
-          (free_form_to_string(_free_form) +
-           boolean_option_to_string(_enhanced, "enhanced ", "noenhanced ") +
-           boolean_option_to_string(_transparent, "transparent ", "notransparent ") +
-           boolean_option_to_string(_interlace, "interlace ", "nointerlace "));
-
-      return script_generator_helper("png", filename, options);
-    }
-  };
-
-  PNG::PNG_Interface&
-  PNG::impl()
-  {
-    assert(dynamic_cast<PNG_Interface*>(_pimpl.get()));
-
-    return static_cast<PNG_Interface&>(*_pimpl.get());
-  }
-  const PNG::PNG_Interface&
-  PNG::impl() const
-  {
-    assert(dynamic_cast<const PNG_Interface*>(_pimpl.get()));
-
-    return static_cast<const PNG_Interface&>(*_pimpl.get());
-  }
-
-  PNG::PNG() : Export_As{std::make_unique<PNG_Interface>()} {}
-
-  PNG::PNG(const PNG& to_copy) : Export_As{pimpl_type(to_copy.impl().clone())} {}
-  PNG&
-  PNG::operator=(const PNG& to_copy)
-  {
-    _pimpl = pimpl_type(to_copy.impl().clone());
-    return *this;
-  }
-
-  PNG&
-  PNG::set_free_form(const std::string& free_form)
-  {
-    impl()._free_form = free_form;
-
-    return *this;
-  }
-
-  SETTER(PNG, enhanced)
-  SETTER(PNG, transparent)
-  SETTER(PNG, interlace)
+  GNUPLOTSCRIPTING_YES_NO_SETTER(PNG, enhanced, PNG_Option::enhanced, "enhanced", "noenhanced")
+  GNUPLOTSCRIPTING_YES_NO_SETTER(
+      PNG, transparent, PNG_Option::transparent, "transparent", "notransparent")
+  GNUPLOTSCRIPTING_YES_NO_SETTER(PNG, interlace, PNG_Option::interlace, "interlace", "nointerlace")
 
   //////////////
   // EPSLATEX //
   //////////////
   //
-  struct EPSLATEX::EPSLATEX_Interface final : public Export_As::Interface
+  EPSLATEX::EPSLATEX() : Export_As_Format_With_Size("epslatex", "tex", EPSLATEX_Option::count)
   {
-    std::string _free_form;
-    std::optional<bool> _standalone;
-    std::optional<bool> _color;
-    std::optional<bool> _clip;
-    std::string _header;
-
-    EPSLATEX::EPSLATEX_Interface*
-    clone() const
-    {
-      return new EPSLATEX::EPSLATEX_Interface(*this);
-    };
-
-    std::string
-    export_as(const std::filesystem::path& filename) const
-    {
-      std::string options = (free_form_to_string(_free_form) +
-                             boolean_option_to_string(_standalone, "standalone ", "input ") +
-                             boolean_option_to_string(_color, "color ", "monochrome ") +
-                             boolean_option_to_string(_clip, "clip ", "noclip ") + header(_header));
-
-      return script_generator_helper("epslatex", ".tex", filename, options);
-    }
-  };
-
-  EPSLATEX::EPSLATEX_Interface&
-  EPSLATEX::impl()
-  {
-    assert(dynamic_cast<EPSLATEX_Interface*>(_pimpl.get()));
-
-    return static_cast<EPSLATEX_Interface&>(*_pimpl.get());
-  }
-  const EPSLATEX::EPSLATEX_Interface&
-  EPSLATEX::impl() const
-  {
-    assert(dynamic_cast<const EPSLATEX_Interface*>(_pimpl.get()));
-
-    return static_cast<const EPSLATEX_Interface&>(*_pimpl.get());
+    set_header();
   }
 
-  EPSLATEX::EPSLATEX() : Export_As{std::make_unique<EPSLATEX_Interface>()} {}
+  GNUPLOTSCRIPTING_YES_NO_SETTER(
+      EPSLATEX, standalone, EPSLATEX_Option::standalone, "standalone", "input")
+  GNUPLOTSCRIPTING_YES_NO_SETTER(EPSLATEX, color, EPSLATEX_Option::color, "color", "monochrome")
+  GNUPLOTSCRIPTING_YES_NO_SETTER(EPSLATEX, clip, EPSLATEX_Option::clip, "clip", "noclip")
 
-  EPSLATEX::EPSLATEX(const EPSLATEX& to_copy) : Export_As{pimpl_type(to_copy.impl().clone())} {}
-  EPSLATEX&
-  EPSLATEX::operator=(const EPSLATEX& to_copy)
-  {
-    _pimpl = pimpl_type(to_copy.impl().clone());
-    return *this;
-  }
-
-  EPSLATEX&
-  EPSLATEX::set_free_form(const std::string& free_form)
-  {
-    impl()._free_form = free_form;
-
-    return *this;
-  }
-
-  SETTER(EPSLATEX, standalone)
-  SETTER(EPSLATEX, color)
-  SETTER(EPSLATEX, clip)
-
+  // An empty header means no header. The header is single quoted, as
+  // a LaTeX header holds backslashes that gnuplot would interpret in a
+  // double quoted string.
   EPSLATEX&
   EPSLATEX::set_header(const std::string& header)
   {
-    impl()._header = header;
-
+    set_option(EPSLATEX_Option::header,
+               header.empty() ? std::string("noheader") : "header " + single_quoted(header));
     return *this;
   }
 
@@ -285,312 +248,49 @@ namespace GnuPlotScripting
   // SVG //
   /////////
   //
-  struct SVG::SVG_Interface final : public Export_As::Interface
-  {
-    std::string _free_form;
-    std::optional<bool> _t_dynamic_f_fixed;
-    std::optional<bool> _t_solid_f_dashed;
-    std::optional<bool> _enhanced;
+  SVG::SVG() : Export_As_Format_With_Size("svg", "svg", SVG_Option::count) {}
 
-    SVG::SVG_Interface*
-    clone() const
-    {
-      return new SVG::SVG_Interface(*this);
-    };
-
-    std::string
-    export_as(const std::filesystem::path& filename) const
-    {
-      std::string options = (free_form_to_string(_free_form) +
-                             boolean_option_to_string(_t_dynamic_f_fixed, "dynamic ", "fixed ") +
-                             boolean_option_to_string(_t_solid_f_dashed, "solid ", "dashed ") +
-                             boolean_option_to_string(_enhanced, "enhanced ", "noenhanced "));
-
-      return script_generator_helper("svg", filename, options);
-    }
-  };
-
-  SVG::SVG_Interface&
-  SVG::impl()
-  {
-    assert(dynamic_cast<SVG_Interface*>(_pimpl.get()));
-
-    return static_cast<SVG_Interface&>(*_pimpl.get());
-  }
-  const SVG::SVG_Interface&
-  SVG::impl() const
-  {
-    assert(dynamic_cast<const SVG_Interface*>(_pimpl.get()));
-
-    return static_cast<const SVG_Interface&>(*_pimpl.get());
-  }
-
-  SVG::SVG() : Export_As{std::make_unique<SVG_Interface>()} {}
-
-  SVG::SVG(const SVG& to_copy) : Export_As{pimpl_type(to_copy.impl().clone())} {}
-  SVG&
-  SVG::operator=(const SVG& to_copy)
-  {
-    _pimpl = pimpl_type(to_copy.impl().clone());
-    return *this;
-  }
-
-  SVG&
-  SVG::set_free_form(const std::string& free_form)
-  {
-    impl()._free_form = free_form;
-
-    return *this;
-  }
-  SVG&
-  SVG::set_dynamic()
-  {
-    impl()._t_dynamic_f_fixed = true;
-    return *this;
-  }
-  SVG&
-  SVG::set_fixed()
-  {
-    impl()._t_dynamic_f_fixed = false;
-    return *this;
-  }
-
-  SVG&
-  SVG::set_solid()
-  {
-    impl()._t_solid_f_dashed = true;
-    return *this;
-  }
-  SVG&
-  SVG::set_dashed()
-  {
-    impl()._t_solid_f_dashed = false;
-    return *this;
-  }
-
-  SETTER(SVG, enhanced)
+  GNUPLOTSCRIPTING_VALUE_SETTER(SVG, dynamic, SVG_Option::dynamic_fixed, "dynamic")
+  GNUPLOTSCRIPTING_VALUE_SETTER(SVG, fixed, SVG_Option::dynamic_fixed, "fixed")
+  GNUPLOTSCRIPTING_VALUE_SETTER(SVG, solid, SVG_Option::solid_dashed, "solid")
+  GNUPLOTSCRIPTING_VALUE_SETTER(SVG, dashed, SVG_Option::solid_dashed, "dashed")
+  GNUPLOTSCRIPTING_YES_NO_SETTER(SVG, enhanced, SVG_Option::enhanced, "enhanced", "noenhanced")
 
   //////////
   // TGIF //
   //////////
   //
-  struct TGIF::TGIF_Interface final : public Export_As::Interface
-  {
-    std::string _free_form;
-    std::optional<bool> _t_portrait_f_landscape;
-    std::optional<bool> _t_solid_f_dashed;
-    std::optional<bool> _color;
+  TGIF::TGIF() : Export_As_Format("tgif", "obj", TGIF_Option::count) {}
 
-    TGIF::TGIF_Interface*
-    clone() const
-    {
-      return new TGIF::TGIF_Interface(*this);
-    };
-
-    std::string
-    export_as(const std::filesystem::path& filename) const
-    {
-      std::string options =
-          (free_form_to_string(_free_form) +
-           boolean_option_to_string(_t_portrait_f_landscape, "portrait ", "landscape ") +
-           boolean_option_to_string(_t_solid_f_dashed, "solid ", "dashed ") +
-           boolean_option_to_string(_color, "color ", "monochrome "));
-
-      return script_generator_helper("tgif", "obj", filename, options);
-    }
-  };
-
-  TGIF::TGIF_Interface&
-  TGIF::impl()
-  {
-    assert(dynamic_cast<TGIF_Interface*>(_pimpl.get()));
-
-    return static_cast<TGIF_Interface&>(*_pimpl.get());
-  }
-  const TGIF::TGIF_Interface&
-  TGIF::impl() const
-  {
-    assert(dynamic_cast<const TGIF_Interface*>(_pimpl.get()));
-
-    return static_cast<const TGIF_Interface&>(*_pimpl.get());
-  }
-
-  TGIF::TGIF() : Export_As{std::make_unique<TGIF_Interface>()} {}
-
-  TGIF::TGIF(const TGIF& to_copy) : Export_As{pimpl_type(to_copy.impl().clone())} {}
-  TGIF&
-  TGIF::operator=(const TGIF& to_copy)
-  {
-    _pimpl = pimpl_type(to_copy.impl().clone());
-    return *this;
-  }
-
-  TGIF&
-  TGIF::set_free_form(const std::string& free_form)
-  {
-    impl()._free_form = free_form;
-
-    return *this;
-  }
-  TGIF&
-  TGIF::set_portrait()
-  {
-    impl()._t_portrait_f_landscape = true;
-    return *this;
-  }
-  TGIF&
-  TGIF::set_landscape()
-  {
-    impl()._t_portrait_f_landscape = false;
-    return *this;
-  }
-
-  TGIF&
-  TGIF::set_solid()
-  {
-    impl()._t_solid_f_dashed = true;
-    return *this;
-  }
-  TGIF&
-  TGIF::set_dashed()
-  {
-    impl()._t_solid_f_dashed = false;
-    return *this;
-  }
-
-  SETTER(TGIF, color)
+  GNUPLOTSCRIPTING_VALUE_SETTER(TGIF, portrait, TGIF_Option::portrait_landscape, "portrait")
+  GNUPLOTSCRIPTING_VALUE_SETTER(TGIF, landscape, TGIF_Option::portrait_landscape, "landscape")
+  GNUPLOTSCRIPTING_VALUE_SETTER(TGIF, solid, TGIF_Option::solid_dashed, "solid")
+  GNUPLOTSCRIPTING_VALUE_SETTER(TGIF, dashed, TGIF_Option::solid_dashed, "dashed")
+  GNUPLOTSCRIPTING_YES_NO_SETTER(TGIF, color, TGIF_Option::color, "color", "monochrome")
 
   //////////////
   // PNGCairo //
   //////////////
   //
-  struct PNGCairo::PNGCairo_Interface final : public Export_As::Interface
-  {
-    std::string _free_form;
-    std::optional<bool> _enhanced;
-    std::optional<bool> _transparent;
-    std::optional<bool> _crop;
-    std::optional<bool> _color;
+  PNGCairo::PNGCairo() : Export_As_Format_With_Size("pngcairo", "png", PNGCairo_Option::count) {}
 
-    PNGCairo::PNGCairo_Interface*
-    clone() const
-    {
-      return new PNGCairo::PNGCairo_Interface(*this);
-    };
-
-    std::string
-    export_as(const std::filesystem::path& filename) const
-    {
-      std::string options =
-          (free_form_to_string(_free_form) +
-           boolean_option_to_string(_enhanced, "enhanced ", "noenhanced ") +
-           boolean_option_to_string(_transparent, "transparent ", "notransparent ") +
-           boolean_option_to_string(_crop, "crop ", "nocrop ") +
-           boolean_option_to_string(_color, "color ", "mono "));
-
-      return script_generator_helper("pngcairo", "png", filename, options);
-    }
-  };
-
-  PNGCairo::PNGCairo_Interface&
-  PNGCairo::impl()
-  {
-    assert(dynamic_cast<PNGCairo_Interface*>(_pimpl.get()));
-
-    return static_cast<PNGCairo_Interface&>(*_pimpl.get());
-  }
-  const PNGCairo::PNGCairo_Interface&
-  PNGCairo::impl() const
-  {
-    assert(dynamic_cast<const PNGCairo_Interface*>(_pimpl.get()));
-
-    return static_cast<const PNGCairo_Interface&>(*_pimpl.get());
-  }
-
-  PNGCairo::PNGCairo() : Export_As{std::make_unique<PNGCairo_Interface>()} {}
-
-  PNGCairo::PNGCairo(const PNGCairo& to_copy) : Export_As{pimpl_type(to_copy.impl().clone())} {}
-  PNGCairo&
-  PNGCairo::operator=(const PNGCairo& to_copy)
-  {
-    _pimpl = pimpl_type(to_copy.impl().clone());
-    return *this;
-  }
-
-  PNGCairo&
-  PNGCairo::set_free_form(const std::string& free_form)
-  {
-    impl()._free_form = free_form;
-
-    return *this;
-  }
-
-  SETTER(PNGCairo, enhanced)
-  SETTER(PNGCairo, transparent)
-  SETTER(PNGCairo, crop)
-  SETTER(PNGCairo, color)
+  GNUPLOTSCRIPTING_YES_NO_SETTER(
+      PNGCairo, enhanced, PNGCairo_Option::enhanced, "enhanced", "noenhanced")
+  GNUPLOTSCRIPTING_YES_NO_SETTER(
+      PNGCairo, transparent, PNGCairo_Option::transparent, "transparent", "notransparent")
+  GNUPLOTSCRIPTING_YES_NO_SETTER(PNGCairo, crop, PNGCairo_Option::crop, "crop", "nocrop")
+  GNUPLOTSCRIPTING_YES_NO_SETTER(PNGCairo, color, PNGCairo_Option::color, "color", "mono")
 
   //////////////
   // PDFCairo //
   //////////////
   //
-  struct PDFCairo::PDFCairo_Interface final : public Export_As::Interface
-  {
-    std::string _free_form;
-    std::optional<bool> _enhanced;
-    std::optional<bool> _color;
+  PDFCairo::PDFCairo() : Export_As_Format_With_Size("pdfcairo", "pdf", PDFCairo_Option::count) {}
 
-    PDFCairo::PDFCairo_Interface*
-    clone() const
-    {
-      return new PDFCairo::PDFCairo_Interface(*this);
-    };
+  GNUPLOTSCRIPTING_YES_NO_SETTER(
+      PDFCairo, enhanced, PDFCairo_Option::enhanced, "enhanced", "noenhanced")
+  GNUPLOTSCRIPTING_YES_NO_SETTER(PDFCairo, color, PDFCairo_Option::color, "color", "mono")
 
-    std::string
-    export_as(const std::filesystem::path& filename) const
-    {
-      std::string options = (free_form_to_string(_free_form) +
-                             boolean_option_to_string(_enhanced, "enhanced ", "noenhanced ") +
-                             boolean_option_to_string(_color, "color ", "mono "));
-
-      return script_generator_helper("pdfcairo", "pdf", filename, options);
-    }
-  };
-
-  PDFCairo::PDFCairo_Interface&
-  PDFCairo::impl()
-  {
-    assert(dynamic_cast<PDFCairo_Interface*>(_pimpl.get()));
-
-    return static_cast<PDFCairo_Interface&>(*_pimpl.get());
-  }
-  const PDFCairo::PDFCairo_Interface&
-  PDFCairo::impl() const
-  {
-    assert(dynamic_cast<const PDFCairo_Interface*>(_pimpl.get()));
-
-    return static_cast<const PDFCairo_Interface&>(*_pimpl.get());
-  }
-
-  PDFCairo::PDFCairo() : Export_As{std::make_unique<PDFCairo_Interface>()} {}
-
-  PDFCairo::PDFCairo(const PDFCairo& to_copy) : Export_As{pimpl_type(to_copy.impl().clone())} {}
-  PDFCairo&
-  PDFCairo::operator=(const PDFCairo& to_copy)
-  {
-    _pimpl = pimpl_type(to_copy.impl().clone());
-    return *this;
-  }
-
-  PDFCairo&
-  PDFCairo::set_free_form(const std::string& free_form)
-  {
-    impl()._free_form = free_form;
-
-    return *this;
-  }
-
-  SETTER(PDFCairo, enhanced)
-  SETTER(PDFCairo, color)
-
+#undef GNUPLOTSCRIPTING_YES_NO_SETTER
+#undef GNUPLOTSCRIPTING_VALUE_SETTER
 }

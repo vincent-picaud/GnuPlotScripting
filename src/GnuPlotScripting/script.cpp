@@ -60,6 +60,20 @@ namespace GnuPlotScripting
     }
   }
 
+  Script::Script(Script&&) noexcept = default;
+
+  Script&
+  Script::operator=(Script&& other) noexcept
+  {
+    if (this != &other)
+    {
+      // finishes the current script, as the destructor would
+      Script finished(std::move(_pimpl));
+      _pimpl = std::move(other._pimpl);
+    }
+    return *this;
+  }
+
   void
   Script::flush()
   {

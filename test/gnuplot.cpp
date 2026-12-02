@@ -141,7 +141,7 @@ TEST(GnuPlot, rejects_an_invalid_script)
 TEST(GnuPlot, PNG)
 {
   check_export("png",
-               PNG().set_enhanced(true).set_transparent(true).set_interlace(false),
+               PNG().set_size(320, 240).set_enhanced(true).set_transparent(true).set_interlace(false),
                "l'export.png");
 }
 
@@ -149,7 +149,7 @@ TEST(GnuPlot, EPSLATEX)
 {
   check_export(
       "epslatex",
-      EPSLATEX().set_standalone(true).set_color(true).set_clip(false).set_header(
+      EPSLATEX().set_size(4, 3).set_standalone(true).set_color(true).set_clip(false).set_header(
           "\\usepackage{amsmath} % l'x"),
       "l'export.tex",
       "\\usepackage{amsmath} % l'x");
@@ -157,7 +157,7 @@ TEST(GnuPlot, EPSLATEX)
 
 TEST(GnuPlot, SVG)
 {
-  check_export("svg", SVG().set_fixed().set_dashed().set_enhanced(false), "l'export.svg");
+  check_export("svg", SVG().set_size(320, 240).set_fixed().set_dashed().set_enhanced(false), "l'export.svg");
 }
 
 TEST(GnuPlot, TGIF)
@@ -168,11 +168,11 @@ TEST(GnuPlot, TGIF)
 TEST(GnuPlot, PNGCairo)
 {
   check_export("pngcairo",
-               PNGCairo().set_enhanced(true).set_transparent(true).set_crop(true).set_color(false),
+               PNGCairo().set_size(320, 240).set_enhanced(true).set_transparent(true).set_crop(true).set_color(false),
                "l'export.png");
 }
 
 TEST(GnuPlot, PDFCairo)
 {
-  check_export("pdfcairo", PDFCairo().set_enhanced(false).set_color(true), "l'export.pdf");
+  check_export("pdfcairo", PDFCairo().set_size(4.5, 3).set_enhanced(false).set_color(true), "l'export.pdf");
 }

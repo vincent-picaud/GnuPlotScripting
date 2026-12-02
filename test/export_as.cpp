@@ -2,6 +2,7 @@
 
 #include <gtest/gtest.h>
 
+#include <stdexcept>
 #include <string>
 
 using namespace GnuPlotScripting;
@@ -149,4 +150,28 @@ TEST(Export_As, copies_are_independent)
 
   EXPECT_EQ(png_1.export_as("file"), expected("png transparent ", "file.png"));
   EXPECT_EQ(png_2.export_as("file"), expected("png notransparent ", "file.png"));
+}
+
+TEST(Export_As, size)
+{
+  EXPECT_EQ(PNG().set_size(800, 600).set_transparent(true).export_as("file"),
+            expected("png size 800,600 transparent ", "file.png"));
+  EXPECT_EQ(PDFCairo().set_size(4.5, 3).export_as("file"),
+            expected("pdfcairo size 4.5,3 ", "file.pdf"));
+
+  // the free form comes first, as before
+  EXPECT_EQ(SVG().set_free_form("font 'Arial,12'").set_size(640, 480).export_as("file"),
+            expected("svg font 'Arial,12' size 640,480 ", "file.svg"));
+
+  // back to gnuplot's default
+  EXPECT_EQ(PNGCairo().set_size(800, 600).set_size().export_as("file"),
+            expected("pngcairo ", "file.png"));
+  EXPECT_EQ(EPSLATEX().set_size(5, 3).export_as("file"),
+            expected("epslatex size 5,3 noheader ", "file.tex"));
+}
+
+TEST(Export_As, size_must_be_positive)
+{
+  EXPECT_THROW(PNG().set_size(0, 600), std::invalid_argument);
+  EXPECT_THROW(PNG().set_size(800, -1), std::invalid_argument);
 }

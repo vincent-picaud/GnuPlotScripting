@@ -9,6 +9,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <type_traits>
 #include <vector>
 
 using namespace GnuPlotScripting;
@@ -108,3 +109,61 @@ TEST(Script_Pipe, throws_instead_of_dying_when_gnuplot_stops)
   global_config().set_default_logger();
 }
 #endif
+
+namespace
+{
+  Script_File
+  make_script(const std::filesystem::path& filename)
+  {
+    Script_File script(filename, Script_File_Mode_Enum::None);
+    script.free_form("first line");
+    return script;
+  }
+}
+
+TEST(Script_File, can_be_moved_not_copied)
+{
+  static_assert(std::is_nothrow_move_constructible_v<Script_File>);
+  static_assert(std::is_nothrow_move_assignable_v<Script_File>);
+  static_assert(!std::is_copy_constructible_v<Script_File>);
+  static_assert(!std::is_copy_assignable_v<Script_File>);
+  static_assert(std::is_nothrow_move_constructible_v<Script_Pipe>);
+  static_assert(!std::is_copy_constructible_v<Script_Pipe>);
+}
+
+TEST(Script_File, returned_from_a_function_and_stored_in_a_vector)
+{
+  const std::filesystem::path filename_1 = "script_test_move_1.gp";
+  const std::filesystem::path filename_2 = "script_test_move_2.gp";
+  {
+    std::vector<Script_File> scripts;
+    scripts.push_back(make_script(filename_1));
+    scripts.push_back(make_script(filename_2));  // may move scripts[0]
+    scripts[0].free_form("second line 1");
+    scripts[1].free_form("second line 2");
+  }
+  EXPECT_EQ(read_file(filename_1), "first line\nsecond line 1\n");
+  EXPECT_EQ(read_file(filename_2), "first line\nsecond line 2\n");
+  std::filesystem::remove(filename_1);
+  std::filesystem::remove(filename_2);
+}
+
+TEST(Script_File, move_assignment_finishes_the_previous_script)
+{
+  const std::filesystem::path filename_1 = "script_test_assign_1.gp";
+  const std::filesystem::path filename_2 = "script_test_assign_2.gp";
+  {
+    Script_File script(filename_1, Script_File_Mode_Enum::None);
+    script.free_form("to file 1");
+
+    script = make_script(filename_2);
+
+    // the first script is finished: its file is complete
+    EXPECT_EQ(read_file(filename_1), "to file 1\n");
+
+    script.free_form("to file 2");
+  }
+  EXPECT_EQ(read_file(filename_2), "first line\nto file 2\n");
+  std::filesystem::remove(filename_1);
+  std::filesystem::remove(filename_2);
+}

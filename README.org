@@ -60,6 +60,11 @@ Windows too, but I haven't checked yet: feedback is welcome!
      - A =Data= can no longer be copied into a plain =Data= (=Data d =
        data_vector;=), which used to slice the object. Copying a
        =Data_Vector= into a =Data_Vector=, etc., works as before.
+     - New =set_size(width, height)= for every export format but
+       =TGIF=.
+     - =Script_File= and =Script_Pipe= can be moved: return them from
+       a function, or store them in a =std::vector=.
+     - Simpler export format code (no change for you).
 
    - [2026-12-02 Wed] \\
      - *Version v1.2.0*
@@ -783,6 +788,9 @@ There are two script classes:
 - =Script_Pipe= sends the script straight to gnuplot through a pipe;
   no file is created.
 
+Scripts can be moved but not copied: you can return them from a
+function, or store them in a =std::vector=.
+
 Both inherit from the =Script= base class, which provides these methods:
 #+BEGIN_SRC cpp :eval never
 template <typename... ARGS>
@@ -816,6 +824,12 @@ script.export_as(EPSLATEX().set_standalone(true),"filename");
 - each format has its own options, set with chained calls, such as
   =PNGCairo().set_transparent(true)=. Call a setter without argument,
   as in =set_transparent()=, to get gnuplot's default back.
+- =set_size(width, height)= sets the size of the figure, in pixels for
+  =PNG=, =PNGCairo= and =SVG=, and in inches for =EPSLATEX= and
+  =PDFCairo= (=TGIF= has no size option). For example:
+  #+BEGIN_SRC cpp :eval never
+  script.export_as(PNGCairo().set_size(800, 600), "filename");
+  #+END_SRC
 - with =EPSLATEX=, =set_header()= adds your own LaTeX lines, for
   example to load a package:
   #+BEGIN_SRC cpp :eval never

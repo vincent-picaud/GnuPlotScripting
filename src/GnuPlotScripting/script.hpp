@@ -56,7 +56,14 @@ namespace GnuPlotScripting
     Script(pimpl_type&& pimpl);
     ~Script();
 
-    Script& operator=(const Script&) = default;  // block object slicing
+    // Script_File and Script_Pipe can be moved (returned from a
+    // function, stored in a std::vector...), not copied. Protected:
+    // blocks object slicing.
+    //
+    // Moving into a script first finishes the script it held (its
+    // file is closed and, depending on its mode, run by gnuplot).
+    Script(Script&&) noexcept;
+    Script& operator=(Script&&) noexcept;
 
     //////////////// Methods ////////////////
     //

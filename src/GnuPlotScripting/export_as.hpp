@@ -1,8 +1,10 @@
 #pragma once
 
+#include <cstddef>
 #include <filesystem>
-#include <memory>
+#include <optional>
 #include <string>
+#include <vector>
 
 namespace GnuPlotScripting
 {
@@ -10,22 +12,31 @@ namespace GnuPlotScripting
   // Export_As //
   ///////////////
   //
+  // Base class of the export formats. It holds the gnuplot terminal,
+  // the file extension and the terminal options, in the order in
+  // which they are written. Each format only defines its options.
+  //
   class Export_As
   {
+    const char* _terminal;
+    const char* _extension;
+    std::string _free_form;
+    std::string _size;                  // empty: gnuplot's default
+    std::vector<std::string> _options;  // an empty option is not written
+
    protected:
-    struct Interface
-    {
-      virtual Interface* clone() const = 0;
+    Export_As(const char* terminal, const char* extension, std::size_t option_count);
 
-      virtual std::string export_as(const std::filesystem::path& filename) const = 0;
-
-      virtual ~Interface() = default;
-    };
-
-    using pimpl_type = std::unique_ptr<Interface>;
-    pimpl_type _pimpl;
-
-    Export_As(pimpl_type&& pimpl);
+    void set_free_form_option(const std::string& free_form);
+    // throws std::invalid_argument if width or height is not positive
+    void set_size_option(double width, double height);
+    void reset_size_option();
+    void set_option(std::size_t option, const std::string& value);
+    // yes_no empty: back to gnuplot's default
+    void set_option(std::size_t option,
+                    const std::optional<bool>& yes_no,
+                    const char* yes,
+                    const char* no);
 
    public:
     // Generates the commands that export the current plot, for example:
@@ -39,22 +50,61 @@ namespace GnuPlotScripting
     std::string export_as(const std::filesystem::path& filename) const;
   };
 
+  namespace detail
+  {
+    // Gives each format a set_free_form() that returns the format
+    // itself, so that calls can be chained
+    template <typename FORMAT>
+    class Export_As_Format : public Export_As
+    {
+     protected:
+      using Export_As::Export_As;
+
+     public:
+      FORMAT&
+      set_free_form(const std::string& free_form = "")
+      {
+        set_free_form_option(free_form);
+        return static_cast<FORMAT&>(*this);
+      }
+    };
+
+    // Adds set_size() to the formats whose terminal has a size option
+    template <typename FORMAT>
+    class Export_As_Format_With_Size : public Export_As_Format<FORMAT>
+    {
+     protected:
+      using Export_As_Format<FORMAT>::Export_As_Format;
+
+     public:
+      // The unit is the one of the terminal: pixels for PNG, PNGCairo
+      // and SVG, inches for EPSLATEX and PDFCairo.
+      //
+      // Throws std::invalid_argument if width or height is not
+      // positive.
+      FORMAT&
+      set_size(double width, double height)
+      {
+        this->set_size_option(width, height);
+        return static_cast<FORMAT&>(*this);
+      }
+      FORMAT&
+      set_size()  // back to gnuplot's default
+      {
+        this->reset_size_option();
+        return static_cast<FORMAT&>(*this);
+      }
+    };
+  }
+
   /////////
   // PNG //
   /////////
   //
-  class PNG : public Export_As
+  class PNG : public detail::Export_As_Format_With_Size<PNG>
   {
-    struct PNG_Interface;
-    PNG_Interface& impl();
-    const PNG_Interface& impl() const;
-
    public:
     PNG();
-    PNG(const PNG&);
-    PNG& operator=(const PNG&);
-
-    PNG& set_free_form(const std::string& free_form = "");
 
     PNG& set_enhanced(bool yes_no);
     PNG& set_enhanced();  // back to gnuplot's default
@@ -70,18 +120,10 @@ namespace GnuPlotScripting
   // EPSLATEX //
   //////////////
   //
-  class EPSLATEX : public Export_As
+  class EPSLATEX : public detail::Export_As_Format_With_Size<EPSLATEX>
   {
-    struct EPSLATEX_Interface;
-    EPSLATEX_Interface& impl();
-    const EPSLATEX_Interface& impl() const;
-
    public:
     EPSLATEX();
-    EPSLATEX(const EPSLATEX&);
-    EPSLATEX& operator=(const EPSLATEX&);
-
-    EPSLATEX& set_free_form(const std::string& free_form = "");
 
     EPSLATEX& set_standalone(bool yes_no);
     EPSLATEX& set_standalone();  // back to gnuplot's default
@@ -92,25 +134,17 @@ namespace GnuPlotScripting
     EPSLATEX& set_clip(bool yes_no);
     EPSLATEX& set_clip();  // back to gnuplot's default
 
-    EPSLATEX& set_header(const std::string& header = "");
+    EPSLATEX& set_header(const std::string& header = "");  // empty: no header
   };
 
   /////////
   // SVG //
   /////////
   //
-  class SVG : public Export_As
+  class SVG : public detail::Export_As_Format_With_Size<SVG>
   {
-    struct SVG_Interface;
-    SVG_Interface& impl();
-    const SVG_Interface& impl() const;
-
    public:
     SVG();
-    SVG(const SVG&);
-    SVG& operator=(const SVG&);
-
-    SVG& set_free_form(const std::string& free_form = "");
 
     SVG& set_dynamic();
     SVG& set_fixed();
@@ -128,18 +162,12 @@ namespace GnuPlotScripting
   //
   // see http://bourbon.usc.edu/tgif/
   //
-  class TGIF : public Export_As
+  // Note: the tgif terminal has no size option.
+  //
+  class TGIF : public detail::Export_As_Format<TGIF>
   {
-    struct TGIF_Interface;
-    TGIF_Interface& impl();
-    const TGIF_Interface& impl() const;
-
    public:
     TGIF();
-    TGIF(const TGIF&);
-    TGIF& operator=(const TGIF&);
-
-    TGIF& set_free_form(const std::string& free_form = "");
 
     TGIF& set_portrait();
     TGIF& set_landscape();
@@ -155,18 +183,10 @@ namespace GnuPlotScripting
   // PNGCairo //
   //////////////
   //
-  class PNGCairo : public Export_As
+  class PNGCairo : public detail::Export_As_Format_With_Size<PNGCairo>
   {
-    struct PNGCairo_Interface;
-    PNGCairo_Interface& impl();
-    const PNGCairo_Interface& impl() const;
-
    public:
     PNGCairo();
-    PNGCairo(const PNGCairo&);
-    PNGCairo& operator=(const PNGCairo&);
-
-    PNGCairo& set_free_form(const std::string& free_form = "");
 
     PNGCairo& set_enhanced(bool yes_no);
     PNGCairo& set_enhanced();  // back to gnuplot's default
@@ -185,18 +205,10 @@ namespace GnuPlotScripting
   // PDFCairo //
   //////////////
   //
-  class PDFCairo : public Export_As
+  class PDFCairo : public detail::Export_As_Format_With_Size<PDFCairo>
   {
-    struct PDFCairo_Interface;
-    PDFCairo_Interface& impl();
-    const PDFCairo_Interface& impl() const;
-
    public:
     PDFCairo();
-    PDFCairo(const PDFCairo&);
-    PDFCairo& operator=(const PDFCairo&);
-
-    PDFCairo& set_free_form(const std::string& free_form = "");
 
     PDFCairo& set_enhanced(bool yes_no);
     PDFCairo& set_enhanced();  // back to gnuplot's default
