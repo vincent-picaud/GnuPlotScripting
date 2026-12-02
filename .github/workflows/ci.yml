@@ -3,6 +3,8 @@ name: CI
 on:
   push:
   pull_request:
+  # "Run workflow" button in the Actions tab
+  workflow_dispatch:
 
 jobs:
   build:
