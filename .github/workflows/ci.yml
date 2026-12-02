@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # fmt and gtest from the wraps of subprojects/
+          - name: gcc, wraps
+            cxx: g++
+            packages: ""
+            meson_args: --wrap-mode=forcefallback
+          - name: clang, wraps
+            cxx: clang++
+            packages: clang
+            meson_args: --wrap-mode=forcefallback
+          # fmt and gtest from the system packages (older fmt version)
+          - name: gcc, system fmt and gtest
+            cxx: g++
+            packages: libfmt-dev libgtest-dev
+            meson_args: --wrap-mode=nofallback
+          # C++20 checks that free_form still compiles with
+          # fmt's compile time format string check
+          - name: gcc, C++20, wraps
+            cxx: g++
+            packages: ""
+            meson_args: --wrap-mode=forcefallback -Dcpp_std=c++20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends meson ninja-build pkg-config ${{ matrix.packages }}
+
+      - name: Configure
+        env:
+          CXX: ${{ matrix.cxx }}
+        run: meson setup build ${{ matrix.meson_args }}
+
+      - name: Build
+        run: meson compile -C build
+
+      - name: Test
+        run: meson test -C build --print-errorlogs

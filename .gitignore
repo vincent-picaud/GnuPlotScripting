@@ -1,12 +1,9 @@
 build/**
-subprojects/googletest-release-1.8.0/**
-subprojects/packagecache/**
-subprojects/fmt-7.0.1/**
 *~
 /README.html
-/subprojects/fmt-6.0.0/
 /compile_commands.json
 /.clangd/
 tmp/
 .cache/
-subprojects/.wraplock
+/subprojects/*
+!/subprojects/*.wrap

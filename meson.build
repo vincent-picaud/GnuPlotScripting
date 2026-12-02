@@ -1,14 +1,12 @@
 project('GnuPlotScripting', 'cpp',
-	version : '0.0.1',
+	version : '1.2.0',
+	meson_version : '>=0.60',
 	default_options : ['cpp_std=c++17'])
 
-add_project_link_arguments(['-lstdc++fs'], language : 'cpp')
-
-gtest_proj = subproject('gtest')
-gtest_dep = gtest_proj.get_variable('gtest_main_dep')
-
-fmt_proj = subproject('fmt')
-fmt_dep = fmt_proj.get_variable('fmt_header_only_dep')
+# Uses the system packages when available, otherwise the wraps of
+# the subprojects/ directory
+fmt_dep = dependency('fmt', version : '>=8.0')
+gtest_dep = dependency('gtest_main')
 
 subdir('src')
 subdir('test')

@@ -5,6 +5,8 @@
 #+TITLE: Easy Creation of GnuPlot Scripts from C++
 #+TAGS: Cpp, GnuPlot
 
+[[https://github.com/vincent-picaud/GnuPlotScripting/actions/workflows/ci.yml][file:https://github.com/vincent-picaud/GnuPlotScripting/actions/workflows/ci.yml/badge.svg]]
+
 * Table of contents                                            :TOC:noexport:
 - [[#what-is-it][What is it?]]
   - [[#news][News]]
@@ -38,8 +40,9 @@ I wrote it for those moments when I'm developing something in C++ and
 just want to see my data, with as little effort as possible. I hope
 it saves you some time too!
 
-The library depends on the [[https://github.com/fmtlib/fmt][{fmt} library]], and needs gnuplot 5.0 or
-later (the embedded data uses gnuplot datablocks).
+The library depends on the [[https://github.com/fmtlib/fmt][{fmt} library]] (version 8.0 or later), and
+needs gnuplot 5.0 or later (the embedded data uses gnuplot
+datablocks).
 
 So far the library has only been tested on Linux. It should work on
 Windows too, but I haven't checked yet: feedback is welcome!
@@ -49,6 +52,12 @@ Windows too, but I haven't checked yet: feedback is welcome!
 ** News
 
    - [2026-12-02 Wed] \\
+     - *Version v1.2.0*
+     - Works with recent {fmt} versions (8.0 or later), in C++17 and
+       C++20.
+     - The build fetches up-to-date {fmt} and googletest versions when
+       they are not installed on your system.
+     - Continuous integration now runs on GitHub Actions.
      - Floating point data is now written with full precision (it
        used to be rounded to 6 significant digits).
      - =EPSLATEX=: LaTeX headers keep their backslashes, and an empty
@@ -103,6 +112,10 @@ meson test -C build
 
 The last command builds everything and runs the tests. You'll then
 find the examples in the =build/examples/= directory.
+
+No need to install {fmt} or googletest yourself: if meson doesn't find
+them on your system, it downloads them for you (see the =.wrap= files
+of the =subprojects/= directory).
 
 To install the library:
 #+BEGIN_SRC sh :eval never

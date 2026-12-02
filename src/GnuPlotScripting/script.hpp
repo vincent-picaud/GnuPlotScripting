@@ -11,6 +11,20 @@
 #include <memory>
 #include <set>
 #include <string>
+#include <type_traits>
+
+// Lets fmt::format write any Data as its data block name (its uuid)
+//
+template <typename DATA>
+struct fmt::formatter<DATA, char, std::enable_if_t<std::is_base_of_v<GnuPlotScripting::Data, DATA>>>
+    : fmt::formatter<fmt::string_view>
+{
+  auto
+  format(const DATA& data, fmt::format_context& ctx) const
+  {
+    return fmt::formatter<fmt::string_view>::format(data.uuid(), ctx);
+  }
+};
 
 namespace GnuPlotScripting
 {
@@ -62,10 +76,22 @@ namespace GnuPlotScripting
       };
       (register_data_if_any(args), ...);
 
-      _pimpl->writeln(fmt::format(std::forward<ARGS>(args)...));
+      _pimpl->writeln(format(args...));
 
       return *this;
     }
+
+   private:
+    // The format string is only known at run time: fmt::runtime
+    // skips the compile time check (needed in C++20)
+    template <typename FORMAT, typename... ARGS>
+    static std::string
+    format(const FORMAT& format_string, const ARGS&... args)
+    {
+      return fmt::format(fmt::runtime(format_string), args...);
+    }
+
+   public:
 
     // NOTE: the right file extension is added for you
     Script& export_as(const Export_As& export_as, const std::filesystem::path& output);
