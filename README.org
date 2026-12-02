@@ -5,10 +5,6 @@
 #+TITLE: Easy Creation of GnuPlot Scripts from C++
 #+TAGS: Cpp, GnuPlot
 
-# trick from https://github.com/rexim/org-cliplink/
-
-[[https://travis-ci.org/vincent-picaud/GnuPlotScript][file:https://travis-ci.org/vincent-picaud/GnuPlotScripting.svg?branch=master]]
-
 * Table of contents                                            :TOC:noexport:
 - [[#what-is-it][What is it?]]
   - [[#news][News]]
@@ -16,8 +12,8 @@
 - [[#installation][Installation]]
 - [[#examples][Examples]]
   - [[#plot-and-fit-data][Plot and fit data]]
-  - [[#ascii-matrix-data][Ascii matrix data]]
-  - [[#new-matrix-data][(NEW) Matrix data]]
+  - [[#ascii-matrix-data][ASCII matrix data]]
+  - [[#matrix-data-from-an-array_2][Matrix data from an Array_2]]
   - [[#histogram][Histogram]]
   - [[#graph][Graph]]
   - [[#density-plot][Density plot]]
@@ -33,93 +29,106 @@
 
 * What is it?
 
-A simple C++17 library that allows easy creation and execution of
-gnuplot scripts. These scripts will embed their data and can be
-replayed/modified later. 
+GnuPlotScripting is a small C++17 library that lets you write and run
+gnuplot scripts straight from your C++ code. The data you plot is
+embedded in the script itself, so you can replay or tweak the script
+later, long after your program has finished.
 
-The library depends on [[https://github.com/fmtlib/fmt][{fmt} library]].
+I wrote it for those moments when I'm developing something in C++ and
+just want to see my data, with as little effort as possible. I hope
+it saves you some time too!
 
-I use it when I want to plot some data with a minimal effort when I
-develop stuff in C++.
+The library depends on the [[https://github.com/fmtlib/fmt][{fmt} library]], and needs gnuplot 5.0 or
+later (the embedded data uses gnuplot datablocks).
 
-For the moment the library is only tested under Linux (it should also
-works under Windows but I have not checked yet).
+So far the library has only been tested on Linux. It should work on
+Windows too, but I haven't checked yet: feedback is welcome!
 
 # Feel free to use it: [[https://github.com/vincent-picaud/GnuPlotScripting][GitHub, GnuPlotScripting]].
 
-
 ** News
-   
+
+   - [2026-12-02 Wed] \\
+     - Floating point data is now written with full precision (it
+       used to be rounded to 6 significant digits).
+     - =EPSLATEX=: LaTeX headers keep their backslashes, and an empty
+       header now gives =noheader=.
+     - Exported file names may contain a single quote.
+
    - [2020-10-20 Tue] \\
      - *Version v1.1.0*!
-     - some compilation warning fixes
-     - a new Data_Array_2 class
-     
+     - Some compilation warning fixes
+     - A new =Data_Array_2= class
+
    - [2020-01-18 Sat 09:17] \\
      - *Version v1.0.0 release!*
      - More documentation
-     - Fix a bug in export_as(...,path/output_filename): the path was ignored
+     - Fix a bug in =export_as(...,path/output_filename)=: the path was ignored
+
    - [2020-01-09 Thu 22:46] \\
-     - Added =Data_Supervised= class and associated example (see *Density plot*
-       in *Example* section)
+     - Added the =Data_Supervised= class and an example that uses it
+       (see *Density plot* in the *Examples* section)
      - Code cleaning (no breaking change!)
-     - Tagged as v0.2.0 (v1.0.0 gets closer :-) )
+     - Tagged as v0.2.0 (v1.0.0 is getting closer :-) )
+
    - [2019-12-09 Mon 18:34] \\
-     Added SVG, TGIF, PNGCairo and PDFCairo export formats.
+     Added the SVG, TGIF, PNGCairo and PDFCairo export formats.
      Tagged as v0.0.3.
 
    - [2019-12-08 Sun 20:21] \\
-     Some minor fixes + doc concerning Global_Config logger methods.
-     Tagged as v0.0.2 
+     Some minor fixes, plus documentation for the =Global_Config= logger methods.
+     Tagged as v0.0.2.
 
    - [2019-12-08 Sun 11:21] \\
      Initial version.
-     Tagged as v0.0.1 
+     Tagged as v0.0.1.
 
-** Contributors 
+** Contributors
 
   - [[https://github.com/Gjacquenot][Guillaume Jacquenot]]: Travis CI
 
-* Installation 
+  Thanks a lot!
 
-The library currently uses the [[https://mesonbuild.com/][meson]] build system.
+* Installation
 
-If you are not familiar with meson, the compilation procedure is as follows:
+The library is built with [[https://mesonbuild.com/][meson]]. If you haven't used meson before,
+don't worry, it only takes a few commands:
 
 #+BEGIN_SRC sh :eval never
 git clone https://github.com/vincent-picaud/GnuPlotScripting.git
 cd GnuPlotScripting/
-meson build
-cd build
-ninja test
-#+END_SRC 
+meson setup build
+meson test -C build
+#+END_SRC
 
-Examples can then be found in the =build/examples/= directory.
+The last command builds everything and runs the tests. You'll then
+find the examples in the =build/examples/= directory.
 
-If you want to install the package:
+To install the library:
 #+BEGIN_SRC sh :eval never
-ninja install
-#+END_SRC 
+meson install -C build
+#+END_SRC
 
-Note that you can define custom installation path, at the beginning of
-the compilation procedure, use:
+To install it somewhere else, choose the installation path when you
+first set up the build directory:
 
 #+BEGIN_SRC sh :eval never
-meson --prefix=/install_path/ build
-#+END_SRC 
+meson setup --prefix=/install_path/ build
+#+END_SRC
 
-instead of =meson build=.
+* Examples
 
-* Examples 
+Here are a few examples to get you started. Each one is a complete
+program that you'll also find in the =examples/= directory.
 
-** Plot and fit data 
+** Plot and fit data
 
 #+BEGIN_SRC sh :wrap "src cpp :eval never" :results output :exports results
 cat $(pwd)/examples/plot.cpp
 #+END_SRC
 
 #+RESULTS:
-#+BEGIN_src cpp :eval never
+#+begin_src cpp :eval never
 #include "GnuPlotScripting/GnuPlotScripting.hpp"
 
 #include <iostream>
@@ -149,8 +158,8 @@ main()
   Script_File script("plot.gp");
 
   Data_Vector data(
-      time, angle, stdvar);  // <- you can stack as many vector/valarray etc.. as you want
-                             //    only size() and operator[] are required.
+      time, angle, stdvar);  // <- stack as many vectors, valarrays... as you like:
+                             //    only size() and operator[] are needed.
 
   script.free_form("set title 'Cavendish Data'");
   script.free_form("set xlabel 'Time (s)'");
@@ -163,26 +172,26 @@ main()
   script.free_form("replot theta(x) lw {} lc {} title 'best-fit curve'", 2, 4);
   script.export_as(PNG(), "plot");
 }
-#+END_src
+#+end_src
 
 It generates this figure:
 
 [[file:figures/plot.png]]
 
-*Note:* the generated =plot.gp= gnutplot script embeds the data and you
- can replay it whenever you want:
+*Note:* the generated =plot.gp= gnuplot script embeds the data, so you
+can replay it whenever you like:
 #+BEGIN_SRC sh :eval never
-gnuplot plot.pg -
-#+END_SRC 
+gnuplot plot.gp -
+#+END_SRC
 
-** Ascii matrix data 
+** ASCII matrix data
 
 #+BEGIN_SRC sh :wrap "src cpp :eval never" :results output :exports results
 cat $(pwd)/examples/matrix.cpp
 #+END_SRC
 
 #+RESULTS:
-#+BEGIN_src cpp :eval never
+#+begin_src cpp :eval never
 #include "GnuPlotScripting/GnuPlotScripting.hpp"
 
 #include <iostream>
@@ -214,22 +223,23 @@ main()
   script.export_as(PNG(), "matrix");
   script.export_as(EPSLATEX().set_standalone(true), "matrix");
 }
-#+END_src
+#+end_src
 
 It generates this figure:
 
 [[file:figures/matrix.png]]
 
-It also generates a standalone =matrix.tex= file you can process with
-=pdflatex matrix.tex= to get a monochrome =matrix.pdf= file. If you want
-colorized pdf simply use:
-#+begin_src cpp :eval never 
+It also generates a standalone =matrix.tex= file. Run =pdflatex
+matrix.tex= on it and you get a monochrome =matrix.pdf= file. If you
+prefer colors, simply use:
+#+begin_src cpp :eval never
 EPSLATEX().set_standalone(true).set_color(true)
 #+end_src
 
-** (NEW) Matrix data 
+** Matrix data from an Array_2
 
-You can also use the =Array_2= container to temporary store your data
+You can also store your data in an =Array_2=, a simple two-dimensional
+array:
 
 #+BEGIN_SRC sh :wrap "src cpp :eval never" :results output :exports results
 cat $(pwd)/examples/array_2.cpp
@@ -280,7 +290,7 @@ cat $(pwd)/examples/histogram.cpp
 #+END_SRC
 
 #+RESULTS:
-#+BEGIN_src cpp :eval never
+#+begin_src cpp :eval never
 #include "GnuPlotScripting/GnuPlotScripting.hpp"
 
 #include <iostream>
@@ -335,7 +345,7 @@ main()
 
   script.export_as(PNG(), "histogram");
 }
-#+END_src
+#+end_src
 
 The generated figure is:
 
@@ -348,7 +358,7 @@ cat $(pwd)/examples/graph.cpp
 #+END_SRC
 
 #+RESULTS:
-#+BEGIN_src cpp :eval never
+#+begin_src cpp :eval never
 
 #include "GnuPlotScripting/GnuPlotScripting.hpp"
 
@@ -392,23 +402,25 @@ main()
   script_b.free_form("replot {} index 1 u 1:2:($4-$1):($5-$2) with vectors nohead", data);
   script_b.export_as(PNG(), "graph");
 }
-#+END_src
+#+end_src
 
 It generates this figure:
 
 [[file:figures/graph.png]]
 
-but also an active gnuplot 3D figure you can rotate etc...
+and also an interactive 3D gnuplot window: grab the figure with your
+mouse and rotate it!
+
 ** Density plot
 
-This demo shows how to use the =Data_Supervised= class.
+This example shows how to use the =Data_Supervised= class.
 
 #+BEGIN_SRC sh :wrap "src cpp :eval never" :results output :exports results
 cat $(pwd)/examples/density_plot.cpp
 #+END_SRC
 
 #+RESULTS:
-#+BEGIN_src cpp :eval never
+#+begin_src cpp :eval never
 #include "GnuPlotScripting/GnuPlotScripting.hpp"
 
 #include <array>
@@ -435,15 +447,14 @@ main()
   script.free_form("set cntrparam levels discrete 0.5");
   script.free_form("unset colorbox");  // no palette
 
-  // CAVEAT: for contour use pm3d and not image
+  // CAVEAT: contours need pm3d, not image
   script.free_form(
       "splot 'density_plot_data.txt' u ($1/60):($2/60):3 matrix with pm3d lw 2 notitle");
 
   for (size_t i = 0; i < data.index_size(); i++)
   {
-    // CAVEAT: to prevent
+    // CAVEAT: don't forget "nocontour", or gnuplot complains:
     //         <<warning: Cannot contour non grid data. Please use "set dgrid3d">>
-    //         do not forget "nocontour"
     script.free_form(
         "replot {0} index {1} u 1:2:3 with points pt '{1}' ps 2 notitle nocontour", data, i);
   }
@@ -452,23 +463,24 @@ main()
 
   return EXIT_SUCCESS;
 }
-#+END_src
+#+end_src
 
-Generated figure:
+Here is the generated figure:
 
 [[file:figures/density_plot.png]]
 
 ** Pipe example
 
-Instead of creating a file, we can create a pipe with =popen()= to
-directly send data to gnuplot.
+Instead of writing a file, you can also open a pipe with =popen()=
+and send your commands and data straight to gnuplot. Handy to follow
+a computation while it runs!
 
 #+BEGIN_SRC sh :wrap "src cpp :eval never" :results output :exports results
 cat $(pwd)/examples/pipe.cpp
 #+END_SRC
 
 #+RESULTS:
-#+BEGIN_src cpp :eval never
+#+begin_src cpp :eval never
 #include "GnuPlotScripting/GnuPlotScripting.hpp"
 
 #include <chrono>
@@ -482,7 +494,7 @@ using namespace GnuPlotScripting;
 int
 main()
 {
-  // AFAIK one has to replot all data at each iteration
+  // As far as I know, all the data must be sent again at each iteration
   //
   std::vector<std::pair<size_t, double>> data;
 
@@ -505,10 +517,11 @@ main()
     std::this_thread::sleep_for(std::chrono::milliseconds(50));
   }
 }
-#+END_src
+#+end_src
+
 ** Supported export formats
 
-This example silently exports a basic plot in all supported formats:
+This example silently exports a basic plot in every supported format:
 
 #+BEGIN_SRC sh :wrap "src cpp :eval never" :results output :exports results
 cat $(pwd)/examples/available_export_formats.cpp
@@ -548,7 +561,7 @@ cat $(pwd)/examples/global_config.cpp
 #+END_SRC
 
 #+RESULTS:
-#+BEGIN_src cpp :eval never
+#+begin_src cpp :eval never
 #include "GnuPlotScripting/GnuPlotScripting.hpp"
 
 #include <iostream>
@@ -560,10 +573,10 @@ main()
 {
   global_config().set_logger(
       [](const char *const msg) { std::cerr << "====> My logger " << msg << std::endl; });
-  // If you want to remove logger:  global_config().set_logger();
-  // If you want to restore the default one: global_config().set_default_logger();
+  // To remove the logger:        global_config().set_logger();
+  // To restore the default one:  global_config().set_default_logger();
 
-  // If you want to globally overwrite Script_File_Mode_Enum to Persistent, do:
+  // Force every Script_File to use Script_File_Mode_Enum::Persistent:
   global_config().set_script_file_mode(Script_File_Mode_Enum::Persistent);
 
   for (size_t i = 1; i < 5; i++)
@@ -573,10 +586,10 @@ main()
     script.free_form("plot sin({0}*x) t 'sin({0}*x)'", i);
   }
 
-  // To stop overwriting local choice:
+  // Back to normal: each Script_File uses its own mode again
   global_config().set_script_file_mode();
 
-  // Now this will silently run scripts
+  // So these scripts now run silently
   for (size_t i = 1; i < 5; i++)
   {
     Script_File script(fmt::format("script_{}.gp", i), Script_File_Mode_Enum::Silent);
@@ -584,19 +597,21 @@ main()
     script.free_form("plot sin({0}*x) t 'sin({0}*x)'", i);
   }
 }
-#+END_src
+#+end_src
 
 * Documentation
-The library is quite simple and there is only 3 things you must know:
-- Data_XXX are classes to store your data 
-- Script_XXX are script classes to write your scripts
-- global_config() returns a Global_Config object used to define global options.
+
+The library is quite small, and there are only 3 things you need to know:
+- the =Data_XXX= classes store your data,
+- the =Script_XXX= classes write your scripts,
+- =global_config()= returns a =Global_Config= object that holds the
+  global options.
 
 ** Data classes
 
-=Data= classes store data that is embedded into the generated gnuplot
-scripts. These classes internally use an =uuid= that insures that data
-is embedded only once. By example, when you write:
+The =Data= classes store the data that gets embedded into the
+generated gnuplot scripts. Each one has its own =uuid=, which makes
+sure that the data is embedded only once. For example, when you write:
 
 #+BEGIN_SRC cpp :eval never
 script.free_form("plot {} u 1:2",data);
@@ -604,12 +619,15 @@ script.free_form("replot {} u 1:3",data);
 script.free_form("replot {} u 1:4",data);
 #+END_SRC
 
-data is copied *only once* into the script file.
+the data is copied *only once* into the script.
 
-*** =Data_Ascii= 
+Floating point values are written with full precision: they read back
+exactly as they were in your program.
 
-The most basic =Data= classe is the =Data_Ascii= one. It directly uses
-data defined by a =std::string=. By example:
+*** =Data_Ascii=
+
+=Data_Ascii= is the most basic =Data= class: you simply give it your
+data as a =std::string=. For example:
 #+BEGIN_SRC cpp :eval never
 Data_Ascii data(
     "0.00 0.65 0.65 0.25\n"
@@ -618,8 +636,8 @@ Data_Ascii data(
     "0.75 0.25 0.10 0.00\n");
 #+END_SRC
 
-*Note:* it is really easy to define your own =Data= class. By example
-=Data_Ascii= code is as simple as:
+*Note:* defining your own =Data= class is really easy. As an example,
+here is the whole =Data_Ascii= code:
 #+BEGIN_SRC cpp :eval never
 class Data_Ascii final : public Data
 {
@@ -628,16 +646,16 @@ class Data_Ascii final : public Data
 };
 #+END_SRC
 
+*** =Data_Array_2=
 
-*** (NEW) =Data_Array_2=
-
-Data to plot is defined using an basic two-dimensional array container, Array_2.
-
+Here the data comes from =Array_2=, a basic two-dimensional array.
+It's the class to use when the number of columns is only known at run
+time:
 
 #+BEGIN_SRC cpp :eval never
 Array_2 array_2(row_size,column_size);
 
-// fill component: array_2(i,j)= ...
+// fill it: array_2(i,j) = ...
 
 Data_Array_2 data(array_2);
 
@@ -646,9 +664,9 @@ Data_Array_2 data(array_2);
 
 *** =Data_Vector=
 
-Creates columns of data from =std::vector=, =std::valarray=... In fact
-only the =size()= method and the =operator[]= operator are used and you
-can use any object defining these two methods. By example:
+=Data_Vector= turns =std::vector=, =std::valarray=... into data
+columns. In fact, it only needs the =size()= method and =operator[]=,
+so any object that provides these two will do. For example:
 
 #+BEGIN_SRC cpp :eval never
 std::vector<double> v1(10);
@@ -660,66 +678,71 @@ Data_Vector data(v1,v2,v3);
 
 *** =Data_Supervised=
 
-The =Data_Supervised= class is similar to the =Data_Vector= except that it
-uses and extra _category_ vector. It can be used to plot points
-associated to a supervised learning task. By example:
+=Data_Supervised= works like =Data_Vector=, with an extra _category_
+vector. It's handy to plot the points of a supervised learning task.
+For example:
 
 #+BEGIN_SRC cpp :eval never
 std::array<double, 10> X_1 = {0.1, 0.3, 0.1, 0.6, 0.4, 0.6, 0.5, 0.9, 0.4, 0.7};  // X_1 feature
 std::array<double, 10> X_2 = {0.1, 0.4, 0.5, 0.9, 0.2, 0.3, 0.6, 0.2, 0.4, 0.6};  // X_2 feature
-std::array<int, 10> Y      = {1, 1, 1, 1, 1, 0, 0, 0, 0, 0};                      // category (=label)
+std::array<int, 10> Y      = {1, 3, 1, 1, 1, 0, 2, 0, 0, 2};                      // category (=label)
 
 Data_Supervised data(Y, X_1, X_2); // note: the category vector Y is always the _first_ argument
 
 std::cout << data.data();
 #+END_SRC
 
-*Note:* as AFAK it is not possible to directly plot points with symbols
- retrieved from the the Y column (see [[https://stackoverflow.com/questions/29622885/how-set-point-type-from-data-in-gnuplot][SO
- how-set-point-type-from-data-in-gnuplot]]), hence the =Data_Supervised=
- class sorts and groups the sample according to their categories. By
- example the previous code prints:
+*Note:* as far as I know, gnuplot cannot take the point symbols from
+the =Y= column (see [[https://stackoverflow.com/questions/29622885/how-set-point-type-from-data-in-gnuplot][SO how-set-point-type-from-data-in-gnuplot]]). So
+=Data_Supervised= sorts the samples and groups them by category. For
+example, the code above prints:
 
 #+BEGIN_EXAMPLE
-0.6 0.3 0 
-0.9 0.2 0 
-0.4 0.4 0 
+0.6 0.3 0
+0.9 0.2 0
+0.4 0.4 0
 
 
-0.1 0.1 1 
-0.1 0.5 1 
-0.6 0.9 1 
-0.4 0.2 1 
+0.1 0.1 1
+0.1 0.5 1
+0.6 0.9 1
+0.4 0.2 1
 
 
-0.5 0.6 2 
-0.7 0.6 2 
+0.5 0.6 2
+0.7 0.6 2
 
 
-0.3 0.4 3 
+0.3 0.4 3
 #+END_EXAMPLE
-Creating these groups allows to use the gnuplot *index* keyword to plot
-all points associated to a given category. By example:
-#+BEGIN_SRC gnuplot :eval never
-replot "$data_uuid" index i u 1:2:3 with points; # plot points of category i
-#+END_SRC
 
-
-Also note that when data is embedded, the =Y= category column is the
-*last one*. The rational is that for:
+Thanks to these groups, the gnuplot *index* keyword plots all the
+points of a given category. For example, with =data= as above:
 #+BEGIN_SRC cpp :eval never
-Data_Supervised data_a(Y, X_1, X_2); 
-Data_Vector data_b(X_1, X_2); 
+for (size_t i = 0; i < data.index_size(); i++)
+{
+  // plot the points of category i
+  script.free_form("replot {0} index {1} u 1:2 with points pt {2}", data, i, i + 1);
+}
 #+END_SRC
-then in *both* cases, =X_1= column index is 1 and =X_2= column index is 2.
+
+Also note that the =Y= category column comes *last* in the embedded
+data. That way, for:
+#+BEGIN_SRC cpp :eval never
+Data_Supervised data_a(Y, X_1, X_2);
+Data_Vector data_b(X_1, X_2);
+#+END_SRC
+the =X_1= column is column 1 and the =X_2= column is column 2 in *both*
+cases.
 
 ** Script classes
 
 There are two script classes:
-- =Script_File= creates a file to store the script. 
-- =Script_Pipe= creates a pipe to push data directly to GnuPlot, in that
-  case no file is created.
-They inherits from the =Script= base class that provides the following methods:
+- =Script_File= writes the script to a file.
+- =Script_Pipe= sends the script straight to gnuplot through a pipe;
+  no file is created.
+
+Both inherit from the =Script= base class, which provides these methods:
 #+BEGIN_SRC cpp :eval never
 template <typename... ARGS>
 Script& free_form(ARGS&&... args);
@@ -729,100 +752,114 @@ Script& export_as(const Export_As& export_as, const std::filesystem::path& outpu
 void flush();
 #+END_SRC
 
-- =free_form= allows you to write free form using the =fmt= library, by example:
+- =free_form()= writes any gnuplot command you like, formatted with
+  the =fmt= library. For example:
 #+BEGIN_SRC cpp :eval never
 script.free_form("plot '{}' u {}:{}","data_file.dat",1,2);
 #+END_SRC
 
-- =flush()= forces buffer to be flushed
+- =flush()= flushes the buffer.
 
-- =export_as()= generates script code to export the figure in the given
-  format, by example:
+- =export_as()= adds the commands that export the figure in the given
+  format. For example:
 
 #+BEGIN_SRC cpp :eval never
 script.export_as(EPSLATEX().set_standalone(true),"filename");
 #+END_SRC
 
-*Note:* 
-- the right extension for =filename= is automatically added (here this
-  would be =.tex=).
-- currently supported formats are =PNG=, =EPSLATEX=, =SVG=, =TGIF=,
-  =PNGCairo= and =PDFCairo=.  
+*Notes:*
+- the right extension is added to =filename= for you (=.tex= in this
+  example).
+- the supported formats are =PNG=, =EPSLATEX=, =SVG=, =TGIF=,
+  =PNGCairo= and =PDFCairo=.
+- each format has its own options, set with chained calls, such as
+  =PNGCairo().set_transparent(true)=. Call a setter without argument,
+  as in =set_transparent()=, to get gnuplot's default back.
+- with =EPSLATEX=, =set_header()= adds your own LaTeX lines, for
+  example to load a package:
+  #+BEGIN_SRC cpp :eval never
+  script.export_as(EPSLATEX().set_standalone(true).set_header("\\usepackage{amsmath}"), "filename");
+  #+END_SRC
 
-*** =Script_File= class 
+*** =Script_File= class
 
-The only relevant part is the constructor:
+The only thing to look at is the constructor:
 #+BEGIN_SRC cpp :eval never
 Script_File(const std::filesystem::path& filename,
             Script_File_Mode_Enum script_file_mode = Script_File_Mode_Enum::Persistent);
 #+END_SRC
-- =Filename= is the gnuplot script file name (you are free to use the
-  file extension you want, on my side I use the =.gp= extension).
-- =script_file_mode= is important as it defines what happens at destruction time
-  - =Script_File_Mode_Enum::None= does nothing
-  - =Script_File_Mode_Enum::Silent= silently runs GnuPlot (this will generate your exported figures)
-  - =Script_File_Mode_Enum::Persistent= runs GnuPlot in persistent mode,
-    it will generates your figures and left a window opened that
-    allows you to see the result. This is only an opened window and
-    *not* an active gnuplot session (you *cannot* interact with the plot).
+- =filename= is the name of the gnuplot script file. Any extension
+  will do; I like to use =.gp=.
+- =script_file_mode= matters, as it decides what happens when the
+  =Script_File= object is destroyed:
+  - =Script_File_Mode_Enum::None= does nothing.
+  - =Script_File_Mode_Enum::Silent= silently runs gnuplot, which
+    generates your exported figures.
+  - =Script_File_Mode_Enum::Persistent= runs gnuplot in persistent
+    mode: it generates your figures and leaves a window open so that
+    you can see the result. Note that this window is *not* an active
+    gnuplot session: you *cannot* interact with the plot.
 
-*Note:* to get an active GnuPlot session, you can replay your script with:
+*Tip:* to get an interactive gnuplot session, replay your script with:
 #+BEGIN_SRC sh :eval never
 gnuplot filename.gp -
 #+END_SRC
-(note the final '-', see GnuPlot documentation for further details).
+(note the final '-': see the gnuplot documentation for more details).
 
-Another possibility is to add a pause in your gnuplot script:
+You can also add a pause at the end of your gnuplot script:
 #+BEGIN_SRC cpp :eval never
 script.free_form("pause -1");
 #+END_SRC
 
 *** =Script_Pipe= class
 
-Here instead of writing into a file, we open a pipe with =popen=. This
-allows you to directly command GnuPlot during your code execution. Note
-that this is only a *unidirectional* channel.
+Here, instead of writing a file, we open a pipe with =popen()=. This
+lets you drive gnuplot while your code is running. Keep in mind that
+the pipe only goes *one way*: gnuplot cannot send anything back.
 
 The constructor is:
 #+BEGIN_SRC cpp :eval never
 Script_Pipe(Script_Pipe_Mode_Enum script_pipe_mode = Script_Pipe_Mode_Enum::Persistent);
 #+END_SRC
 
-as for =Script_File= class, =script_pipe_mode= defines what happens at destruction time:
-- =Script_Pipe_Mode_Enum::Not_Persistent= does not keep an opened window
-- =Script_Pipe_Mode_Enum::Persistent= keeps an opened, but inactive, window
+As for the =Script_File= class, =script_pipe_mode= decides what
+happens when the object is destroyed:
+- =Script_Pipe_Mode_Enum::Not_Persistent= closes the window.
+- =Script_Pipe_Mode_Enum::Persistent= keeps the window open, but
+  inactive.
 
 ** Global_Config class
 
-This class allows you to define or overwrite globally some options
+This class lets you set some options globally:
 
 #+BEGIN_SRC cpp :eval never
 const char* gnuplot_exe() const;
 Global_Config& set_gnuplot_exe(const char* const gnuplot_executable);
 
-Global_Config& set_logger();          // removes logger
-Global_Config& set_default_logger();  // reuses default one
-Global_Config& set_logger(const std::function<void(const char* const msg)>& f);  // defines your own
+Global_Config& set_logger();          // removes the logger
+Global_Config& set_default_logger();  // restores the default one
+Global_Config& set_logger(const std::function<void(const char* const msg)>& f);  // uses your own
 bool has_logger() const;
 Global_Config& set_log_message(const char* const msg);
 
 Global_Config& set_script_file_mode(
-    Script_File_Mode_Enum mode);        // globally overwrite local 'script_file_mode'
-Global_Config& set_script_file_mode();  // stop overwriting local 'script_file_mode'
+    Script_File_Mode_Enum mode);        // overrides every Script_File mode
+Global_Config& set_script_file_mode();  // stops overriding
 std::optional<Script_File_Mode_Enum> script_file_mode() const;
 #+END_SRC
 
-- =set/gnuplot_exe()= functions allow you to define GnuPlot executable
-  filename, by default this is =gnuplot= or =gnuplot.exe= for windows.
-- =set/logger()= functions allow you to stop or redirect logs, by example:
+- =gnuplot_exe()= and =set_gnuplot_exe()= get and set the gnuplot
+  executable. By default it's =gnuplot=, or =gnuplot.exe= on Windows.
+- the =set_logger()= functions let you silence or redirect the logs.
+  For example:
 #+BEGIN_SRC cpp :eval never
 global_config().set_logger([](const char *const msg) {
   std::cerr << "====> My logger " << msg << std::endl;
 });
 #+END_SRC
-- =set_script_file_mode()= functions are more interesting as they allow
-  you to overwrite globally what happens at =Script_File= destruction
-  time. A typical use case is as follows:
+- the =set_script_file_mode()= functions are the most interesting
+  ones: they override, for every =Script_File=, what happens when it
+  is destroyed. Here is a typical use case.
 
   Imagine that your code silently generates a lot of scripts:
 
@@ -834,29 +871,28 @@ for (size_t i = 1; i < 5; i++)
   script.free_form("plot sin({0}*x) t 'sin({0}*x)'", i);
 }
 #+END_SRC
-  
-   However at debug time, you want to force visualization to see what
-   happens. In that case you simply have to add
+
+  While debugging, though, you'd like to see every plot. Simply add
 #+BEGIN_SRC cpp :eval never
 global_config().set_script_file_mode(Script_File_Mode_Enum::Persistent);
 #+END_SRC
-   *before* 
+  *before*
 #+BEGIN_SRC cpp :eval never
 for (size_t i = 1; i < 5; i++)
 {
   ...
 }
 #+END_SRC
-   This will force all =Script_File= to use
-   =Script_File_Mode_Enum::Persistent=
- 
+  and every =Script_File= will use =Script_File_Mode_Enum::Persistent=.
+  Call =global_config().set_script_file_mode()= to go back to normal.
+
 * References
 
-- [[http://www.gnuplot.info/][GnuPlot]] official page  
-- [[https://www.manning.com/books/gnuplot-in-action-second-edition][GnuPlot in Action]] a very well written book 
-- [[http://www.gnuplotting.org/][www.gnuplotting.org]] a lot of great examples
-- [[http://folk.uio.no/inf3330/scripting/doc/gnuplot/Kawano/index-e.html][GnuPlot not so Frequently Asked Questions]]
-- [[https://en.wikipedia.org/wiki/Gnuplot][Wikipedia]] the free encyclopedia...
+- [[http://www.gnuplot.info/][gnuplot]]: the official page
+- [[https://www.manning.com/books/gnuplot-in-action-second-edition][Gnuplot in Action]]: a very well written book
+- [[http://www.gnuplotting.org/][www.gnuplotting.org]]: lots of great examples
+- [[http://folk.uio.no/inf3330/scripting/doc/gnuplot/Kawano/index-e.html][gnuplot: not so Frequently Asked Questions]]
+- [[https://en.wikipedia.org/wiki/Gnuplot][Wikipedia]], the free encyclopedia
 
 # figures/matrix.png http://pixorblog.files.wordpress.com/2019/12/matrix.png
 # figures/histogram.png http://pixorblog.files.wordpress.com/2019/12/histogram.png
@@ -865,4 +901,6 @@ for (size_t i = 1; i < 5; i++)
 # figures/plot.png http://pixorblog.files.wordpress.com/2019/12/plot.png
 
 * FAQ
--> your question here
+
+No questions yet! If something is unclear, feel free to open an issue
+on [[https://github.com/vincent-picaud/GnuPlotScripting][GitHub]].

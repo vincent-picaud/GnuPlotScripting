@@ -12,13 +12,14 @@
 
 namespace GnuPlotScripting
 {
-  // NOTE: based on Data_Vector and also support any kind of "vector".
+  // NOTE: works like Data_Vector, and accepts the same kinds of
+  // "vectors".
   //
-  // The idea is to split sample according to their category to be
-  // able to plot sample with different point types.
+  // The samples are grouped by category, so that each category can
+  // be plotted with its own point type.
   //
-  // One must perform this prepossessing as GnuPlot cannot directly
-  // manage point type from column data:
+  // This preprocessing is needed because gnuplot cannot take the
+  // point type from a data column:
   //
   // See: http://www.gnuplotting.org/plotting-single-points/
   //      https://stackoverflow.com/questions/29622885/how-set-point-type-from-data-in-gnuplot
@@ -57,7 +58,7 @@ namespace GnuPlotScripting
       return _I_size;
     };
 
-    // J_size refers to X J_size, Y category is at position J_size + 1
+    // J_size is the number of X columns: the category Y is column J_size + 1
     std::size_t
     J_size() const noexcept
     {
@@ -90,7 +91,7 @@ namespace GnuPlotScripting
 
     if (I_size == 0) return {};
 
-    // Sort sample according to their categories
+    // Sort the samples by category
     //
     std::vector<std::size_t> indirection(I_size);
     std::iota(indirection.begin(), indirection.end(), 0);

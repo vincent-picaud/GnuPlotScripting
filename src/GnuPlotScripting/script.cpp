@@ -96,8 +96,7 @@ namespace GnuPlotScripting
         std::optional<Script_File_Mode_Enum> script_file_mode = _script_file_mode;
         if (global_config().script_file_mode().has_value())
         {
-          // If global has defined value, overwrite with it
-          // use our local one
+          // The global mode, when set, overrides our local one
           script_file_mode = *global_config().script_file_mode();
         }
         assert(script_file_mode.has_value());
@@ -145,7 +144,7 @@ namespace GnuPlotScripting
   // Script_Pipe //
   /////////////////
   //
-  // NOTE: I tried to consider WIN32, but I have not checked it actually works
+  // NOTE: the WIN32 branches below have never been tested
   //      - #ifdef WIN32 _pclose(fp)
   //      - #ifdef WIN32 _popen("gnuplot.exe", "w")
   // etc... see https://stackoverflow.com/a/8249232/2001017

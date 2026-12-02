@@ -27,8 +27,8 @@ main()
   Script_File script("plot.gp");
 
   Data_Vector data(
-      time, angle, stdvar);  // <- you can stack as many vector/valarray etc.. as you want
-                             //    only size() and operator[] are required.
+      time, angle, stdvar);  // <- stack as many vectors, valarrays... as you like:
+                             //    only size() and operator[] are needed.
 
   script.free_form("set title 'Cavendish Data'");
   script.free_form("set xlabel 'Time (s)'");

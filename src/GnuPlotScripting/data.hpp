@@ -29,7 +29,7 @@ namespace GnuPlotScripting
     const std::string& uuid() const;
     const std::string& data() const;
 
-    // used by fmt::format
+    // lets fmt::format write the data block name (its uuid)
     operator const char*() const { return uuid().c_str(); };
   };
 

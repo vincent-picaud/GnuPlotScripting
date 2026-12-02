@@ -28,7 +28,7 @@ namespace GnuPlotScripting
     Export_As(pimpl_type&& pimpl);
 
    public:
-    // generates commands, by example:
+    // Generates the commands that export the current plot, for example:
     //
     // set terminal push
     // set terminal png
@@ -57,13 +57,13 @@ namespace GnuPlotScripting
     PNG& set_free_form(const std::string& free_form = "");
 
     PNG& set_enhanced(bool yes_no);
-    PNG& set_enhanced();  // back to default
+    PNG& set_enhanced();  // back to gnuplot's default
 
     PNG& set_transparent(bool yes_no);
-    PNG& set_transparent();  // back to default
+    PNG& set_transparent();  // back to gnuplot's default
 
     PNG& set_interlace(bool yes_no);
-    PNG& set_interlace();  // back to default
+    PNG& set_interlace();  // back to gnuplot's default
   };
 
   //////////////
@@ -84,13 +84,13 @@ namespace GnuPlotScripting
     EPSLATEX& set_free_form(const std::string& free_form = "");
 
     EPSLATEX& set_standalone(bool yes_no);
-    EPSLATEX& set_standalone();  // back to default
+    EPSLATEX& set_standalone();  // back to gnuplot's default
 
     EPSLATEX& set_color(bool yes_no);
-    EPSLATEX& set_color();  // back to default
+    EPSLATEX& set_color();  // back to gnuplot's default
 
     EPSLATEX& set_clip(bool yes_no);
-    EPSLATEX& set_clip();  // back to default
+    EPSLATEX& set_clip();  // back to gnuplot's default
 
     EPSLATEX& set_header(const std::string& header = "");
   };
@@ -119,7 +119,7 @@ namespace GnuPlotScripting
     SVG& set_dashed();
 
     SVG& set_enhanced(bool yes_no);
-    SVG& set_enhanced();  // back to default
+    SVG& set_enhanced();  // back to gnuplot's default
   };
 
   //////////
@@ -148,7 +148,7 @@ namespace GnuPlotScripting
     TGIF& set_dashed();
 
     TGIF& set_color(bool yes_no);
-    TGIF& set_color();  // back to default
+    TGIF& set_color();  // back to gnuplot's default
   };
 
   //////////////
@@ -169,16 +169,16 @@ namespace GnuPlotScripting
     PNGCairo& set_free_form(const std::string& free_form = "");
 
     PNGCairo& set_enhanced(bool yes_no);
-    PNGCairo& set_enhanced();  // back to default
+    PNGCairo& set_enhanced();  // back to gnuplot's default
 
     PNGCairo& set_transparent(bool yes_no);
-    PNGCairo& set_transparent();  // back to default
+    PNGCairo& set_transparent();  // back to gnuplot's default
 
     PNGCairo& set_crop(bool yes_no);
-    PNGCairo& set_crop();  // back to default
+    PNGCairo& set_crop();  // back to gnuplot's default
 
     PNGCairo& set_color(bool yes_no);
-    PNGCairo& set_color();  // back to default
+    PNGCairo& set_color();  // back to gnuplot's default
   };
 
   //////////////
@@ -199,9 +199,9 @@ namespace GnuPlotScripting
     PDFCairo& set_free_form(const std::string& free_form = "");
 
     PDFCairo& set_enhanced(bool yes_no);
-    PDFCairo& set_enhanced();  // back to default
+    PDFCairo& set_enhanced();  // back to gnuplot's default
 
     PDFCairo& set_color(bool yes_no);
-    PDFCairo& set_color();  // back to default
+    PDFCairo& set_color();  // back to gnuplot's default
   };
 }

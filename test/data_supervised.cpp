@@ -18,7 +18,7 @@ TEST(Data_Supervised, labels)
             "\n\n\n0.5 0.6 2 \n0.7 0.6 2 \n\n\n0.3 0.4 3 \n");
 
   ASSERT_EQ(test.I_size(), 10);
-  ASSERT_EQ(test.J_size(), 2);      // CAVEAT J_size = X column size (hence here 2 and not 3)
+  ASSERT_EQ(test.J_size(), 2);      // CAVEAT: J_size counts the X columns only (2, not 3)
   ASSERT_EQ(test.index_size(), 4);  // 4 categories: 0,1,2,3
 }
 

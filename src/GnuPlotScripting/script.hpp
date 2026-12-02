@@ -67,7 +67,7 @@ namespace GnuPlotScripting
       return *this;
     }
 
-    // NOTE: automatically sets the right filename extension
+    // NOTE: the right file extension is added for you
     Script& export_as(const Export_As& export_as, const std::filesystem::path& output);
   };
 
@@ -75,7 +75,7 @@ namespace GnuPlotScripting
   // Script_File //
   /////////////////
   //
-  // Writes script in a file
+  // Writes the script to a file
   //
   class Script_File final : public Script
   {
@@ -88,7 +88,7 @@ namespace GnuPlotScripting
   // Script_Pipe //
   /////////////////
   //
-  // Writes script in a pipe
+  // Sends the script to gnuplot through a pipe
   //
   class Script_Pipe final : public Script
   {

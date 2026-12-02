@@ -8,7 +8,7 @@
 
 namespace GnuPlotScripting
 {
-  // Eat a Array_2 (see Array_2 doc for motivation)
+  // Data built from an Array_2 (see array_2.hpp to know why)
   //
   class Data_Array_2 final : public Data
   {

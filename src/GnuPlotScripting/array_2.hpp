@@ -6,29 +6,29 @@
 
 namespace GnuPlotScripting
 {
-  // Motivation:
+  // Why this class?
   //
-  // Data_Vector support an arbitrary number of vectors, however this
-  // number must be known at compile-time as the contructor take the
-  // form:
+  // Data_Vector accepts as many vectors as you like, but their number
+  // must be known at compile time, since the constructor looks like:
   //
   // Data_Vector data(v1,v2,...,vn);
   //
-  // When one want to define the number of columns at run-time you
-  // must use this class as follows:
+  // When the number of columns is only known at run time, use an
+  // Array_2 instead:
   //
   // Array_2 array_2(10,5); // 10 rows & 5 columns
-  // ...
-  // Data_Array_2 data(array_2)
+  // ...                    // fill it: array_2(i,j) = ...
+  // Data_Array_2 data(array_2);
   //
-  // Note: there is no way to modify data after construction
+  // Note: Data_Array_2 copies the values, so changing array_2 after
+  // that has no effect on data.
   //
   class Array_2
   {
     std::vector<double> _array;
     std::size_t _I_size, _J_size;
 
-    // column-major
+    // column-major storage
     std::size_t
     offset(const std::size_t i, const std::size_t j) const noexcept
     {

@@ -24,15 +24,14 @@ main()
   script.free_form("set cntrparam levels discrete 0.5");
   script.free_form("unset colorbox");  // no palette
 
-  // CAVEAT: for contour use pm3d and not image
+  // CAVEAT: contours need pm3d, not image
   script.free_form(
       "splot 'density_plot_data.txt' u ($1/60):($2/60):3 matrix with pm3d lw 2 notitle");
 
   for (size_t i = 0; i < data.index_size(); i++)
   {
-    // CAVEAT: to prevent
+    // CAVEAT: don't forget "nocontour", or gnuplot complains:
     //         <<warning: Cannot contour non grid data. Please use "set dgrid3d">>
-    //         do not forget "nocontour"
     script.free_form(
         "replot {0} index {1} u 1:2:3 with points pt '{1}' ps 2 notitle nocontour", data, i);
   }

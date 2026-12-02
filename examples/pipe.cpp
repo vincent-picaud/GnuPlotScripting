@@ -11,7 +11,7 @@ using namespace GnuPlotScripting;
 int
 main()
 {
-  // AFAIK one has to replot all data at each iteration
+  // As far as I know, all the data must be sent again at each iteration
   //
   std::vector<std::pair<size_t, double>> data;
 

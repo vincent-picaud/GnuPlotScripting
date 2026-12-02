@@ -22,8 +22,8 @@ namespace GnuPlotScripting
   //
   namespace
   {
-    // Note: mutable filename because of final
-    // filename.replace_filename()
+    // Note: filename is taken by value, as replace_filename()
+    // modifies it
     std::filesystem::path
     change_filename_extension(std::filesystem::path filename, const std::string& new_extension)
     {
