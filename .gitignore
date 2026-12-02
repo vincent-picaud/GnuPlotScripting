@@ -7,3 +7,6 @@ subprojects/fmt-7.0.1/**
 /subprojects/fmt-6.0.0/
 /compile_commands.json
 /.clangd/
+tmp/
+.cache/
+subprojects/.wraplock

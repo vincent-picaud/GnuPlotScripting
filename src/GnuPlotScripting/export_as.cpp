@@ -41,6 +41,21 @@ namespace GnuPlotScripting
       return filename.replace_filename(filename_no_ext_as_string);
     }
 
+    // Quotes a string for gnuplot with single quotes: backslashes are
+    // kept as they are, and a single quote is written twice.
+    std::string
+    single_quoted(const std::string& s)
+    {
+      std::string quoted = "'";
+      for (const char c : s)
+      {
+        if (c == '\'') quoted += '\'';
+        quoted += c;
+      }
+      quoted += '\'';
+      return quoted;
+    }
+
     std::string
     script_generator_helper(const std::string& terminal,
                             const std::string& extension,
@@ -57,12 +72,12 @@ namespace GnuPlotScripting
       return fmt::format(
           "set terminal push\n"
           "set terminal {} {}\n"
-          "set output '{}'\n"
+          "set output {}\n"
           "replot\n"
           "set terminal pop\n",
           terminal,
           options,
-          filename_ext.native());
+          single_quoted(filename_ext.string()));
     }
     std::string
     script_generator_helper(const std::string& terminal,
@@ -104,17 +119,17 @@ namespace GnuPlotScripting
       return form_undef;
     }
 
+    // An empty header means no header. The header is single quoted,
+    // as a LaTeX header holds backslashes that gnuplot would interpret
+    // in a double quoted string.
     std::string
-    header(const std::optional<std::string>& option)
+    header(const std::string& option)
     {
-      if (option.has_value())
-      {
-        return "header \"" + *option + "\" ";
-      }
-      else
+      if (option.empty())
       {
         return "noheader ";
       }
+      return "header " + single_quoted(option) + " ";
     }
   }
 

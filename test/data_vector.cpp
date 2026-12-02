@@ -41,3 +41,14 @@ TEST(Data_Std_Vector, copy)
   ASSERT_EQ(test_2.data(), "3 4 \n3 4 \n");
   ASSERT_EQ(test_1.uuid(), test_2.uuid());
 }
+
+TEST(Data_Std_Vector, full_precision)
+{
+  // floating point values must be written without loss of precision
+  std::vector<double> v1 = {1234567.0, 0.1, 3.141592653589793, 1e-20};
+  std::vector<float> v2  = {0.1f, 1.5f, 123456.79f, -2.0f};
+
+  Data_Vector test(v1, v2);
+  ASSERT_EQ(test.data(),
+            "1234567 0.1 \n0.1 1.5 \n3.141592653589793 123456.79 \n1e-20 -2 \n");
+}

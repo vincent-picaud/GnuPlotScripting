@@ -1,4 +1,5 @@
 #include "GnuPlotScripting/data_array_2.hpp"
+#include "GnuPlotScripting/write_value.hpp"
 
 #include <string>
 
@@ -18,7 +19,8 @@ namespace GnuPlotScripting
       {
         for (size_t j = 0; j < J_size; ++j)
         {
-          buffer << array_2(i, j) << " ";
+          detail::write_value(buffer, array_2(i, j));
+          buffer << " ";
         }
         buffer << "\n";
       }

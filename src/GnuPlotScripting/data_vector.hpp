@@ -2,6 +2,7 @@
 
 #include "GnuPlotScripting/data.hpp"
 #include "GnuPlotScripting/detection_idiom.hpp"
+#include "GnuPlotScripting/write_value.hpp"
 
 #include <cassert>
 #include <sstream>
@@ -73,8 +74,9 @@ namespace GnuPlotScripting
     std::stringstream buffer;
     for (size_t i = 0; i < I_size; ++i)
     {
-      buffer << vector[i] << " ";
-      ((buffer << vectors[i] << " "), ...);
+      detail::write_value(buffer, vector[i]);
+      buffer << " ";
+      ((detail::write_value(buffer, vectors[i]), buffer << " "), ...);
       buffer << std::endl;
       ;
     }

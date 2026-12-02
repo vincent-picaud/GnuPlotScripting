@@ -12,6 +12,7 @@ GnuPlotScripting_headers = [
   'script.hpp',
   'script_file_mode_enum.hpp',
   'script_pipe_mode_enum.hpp',
+  'write_value.hpp',
 ]
 GnuPlotScripting_sources = [
   'data.cpp',

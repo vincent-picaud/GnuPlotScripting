@@ -1,6 +1,7 @@
 #include "GnuPlotScripting/data_supervised.hpp"
 #include <gtest/gtest.h>
 #include <array>
+#include <vector>
 
 using namespace GnuPlotScripting;
 
@@ -19,4 +20,14 @@ TEST(Data_Supervised, labels)
   ASSERT_EQ(test.I_size(), 10);
   ASSERT_EQ(test.J_size(), 2);      // CAVEAT J_size = X column size (hence here 2 and not 3)
   ASSERT_EQ(test.index_size(), 4);  // 4 categories: 0,1,2,3
+}
+
+TEST(Data_Supervised, full_precision)
+{
+  std::vector<double> X = {3.141592653589793, 1234567.0};
+  std::vector<int> Y    = {1, 0};
+
+  Data_Supervised test(Y, X);
+
+  ASSERT_EQ(test.data(), "1234567 0 \n\n\n3.141592653589793 1 \n");
 }
