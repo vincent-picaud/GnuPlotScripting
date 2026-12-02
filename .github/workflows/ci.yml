@@ -41,7 +41,8 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends meson ninja-build pkg-config ${{ matrix.packages }}
+          # gnuplot-nox: the tests run the generated scripts through gnuplot
+          sudo apt-get install --yes --no-install-recommends meson ninja-build pkg-config gnuplot-nox ${{ matrix.packages }}
 
       - name: Configure
         env:

@@ -2,6 +2,8 @@
 
 #include <gtest/gtest.h>
 
+#include <string>
+
 using namespace GnuPlotScripting;
 
 TEST(Export_As, PNG)
@@ -69,4 +71,82 @@ TEST(Export_As, extension_is_replaced_and_directory_kept)
       "pop\n";
 
   EXPECT_EQ(PNG().export_as("out/dir/file.dat"), ans);
+}
+
+namespace
+{
+  std::string
+  expected(const std::string& terminal_and_options, const std::string& output)
+  {
+    return "set terminal push\nset terminal " + terminal_and_options + "\nset output '" + output +
+           "'\nreplot\nset terminal pop\n";
+  }
+}
+
+TEST(Export_As, PNG_options)
+{
+  EXPECT_EQ(PNG()
+                .set_free_form("size 800,600")
+                .set_enhanced(false)
+                .set_transparent(true)
+                .set_interlace(true)
+                .export_as("file"),
+            expected("png size 800,600 noenhanced transparent interlace ", "file.png"));
+
+  // back to gnuplot's default
+  EXPECT_EQ(PNG().set_transparent(true).set_transparent().export_as("file"),
+            expected("png ", "file.png"));
+}
+
+TEST(Export_As, EPSLATEX_options)
+{
+  EXPECT_EQ(EPSLATEX().set_standalone(false).set_color(false).set_clip(true).export_as("file"),
+            expected("epslatex input monochrome clip noheader ", "file.tex"));
+}
+
+TEST(Export_As, SVG_options)
+{
+  EXPECT_EQ(SVG().export_as("file"), expected("svg ", "file.svg"));
+  EXPECT_EQ(SVG().set_dynamic().set_solid().set_enhanced(true).export_as("file"),
+            expected("svg dynamic solid enhanced ", "file.svg"));
+  EXPECT_EQ(SVG().set_fixed().set_dashed().set_enhanced(false).export_as("file"),
+            expected("svg fixed dashed noenhanced ", "file.svg"));
+}
+
+TEST(Export_As, TGIF_options)
+{
+  EXPECT_EQ(TGIF().export_as("file"), expected("tgif ", "file.obj"));
+  EXPECT_EQ(TGIF().set_portrait().set_solid().set_color(true).export_as("file"),
+            expected("tgif portrait solid color ", "file.obj"));
+  EXPECT_EQ(TGIF().set_landscape().set_dashed().set_color(false).export_as("file"),
+            expected("tgif landscape dashed monochrome ", "file.obj"));
+}
+
+TEST(Export_As, PNGCairo_options)
+{
+  EXPECT_EQ(PNGCairo().export_as("file"), expected("pngcairo ", "file.png"));
+  EXPECT_EQ(PNGCairo()
+                .set_enhanced(true)
+                .set_transparent(false)
+                .set_crop(true)
+                .set_color(false)
+                .export_as("file"),
+            expected("pngcairo enhanced notransparent crop mono ", "file.png"));
+}
+
+TEST(Export_As, PDFCairo_options)
+{
+  EXPECT_EQ(PDFCairo().export_as("file"), expected("pdfcairo ", "file.pdf"));
+  EXPECT_EQ(PDFCairo().set_enhanced(false).set_color(true).export_as("file"),
+            expected("pdfcairo noenhanced color ", "file.pdf"));
+}
+
+TEST(Export_As, copies_are_independent)
+{
+  PNG png_1 = PNG().set_transparent(true);
+  PNG png_2 = png_1;
+  png_2.set_transparent(false);
+
+  EXPECT_EQ(png_1.export_as("file"), expected("png transparent ", "file.png"));
+  EXPECT_EQ(png_2.export_as("file"), expected("png notransparent ", "file.png"));
 }

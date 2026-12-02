@@ -1,16 +1,43 @@
-#include "GnuPlotScripting/data.hpp"
+#include "GnuPlotScripting/data_ascii.hpp"
 
 #include <gtest/gtest.h>
 
+#include <cctype>
+#include <string>
+
 using namespace GnuPlotScripting;
 
-// TEST(Data, uuid)
-// {
-//   Data test_1("hello");
-//   Data test_2("hola");
+TEST(Data, data_is_kept_as_is)
+{
+  Data_Ascii test("1 2\n3 4\n");
+  ASSERT_EQ(test.data(), "1 2\n3 4\n");
+}
 
-//   ASSERT_FALSE(test_1.uuid() == test_2.uuid());
+TEST(Data, uuid_is_a_gnuplot_datablock_name)
+{
+  Data_Ascii test("hello");
+  const std::string& uuid = test.uuid();
 
-//   ASSERT_EQ(test_1.data(), "hello");
-// }
+  // "$D" followed by 10 hexadecimal digits
+  ASSERT_EQ(uuid.size(), 12);
+  ASSERT_EQ(uuid.substr(0, 2), "$D");
+  for (std::size_t i = 2; i < uuid.size(); ++i)
+  {
+    EXPECT_TRUE(std::isxdigit(static_cast<unsigned char>(uuid[i]))) << uuid;
+  }
+}
 
+TEST(Data, each_data_has_its_own_uuid)
+{
+  Data_Ascii test_1("hello");
+  Data_Ascii test_2("hello");
+  ASSERT_NE(test_1.uuid(), test_2.uuid());
+}
+
+TEST(Data, copies_share_the_uuid)
+{
+  Data_Ascii test_1("hello");
+  Data_Ascii test_2(test_1);
+  ASSERT_EQ(test_1.uuid(), test_2.uuid());
+  ASSERT_EQ(test_2.data(), "hello");
+}

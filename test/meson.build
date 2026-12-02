@@ -6,6 +6,7 @@ test_array = [
   ['global_config_test','global_config_exe','global_config.cpp'],
   ['data_supervised_test','data_supervised_exe','data_supervised.cpp'],
   ['script_test','script_exe','script.cpp'],
+  ['gnuplot_test','gnuplot_exe','gnuplot.cpp'],
 ]
 
 foreach test : test_array
