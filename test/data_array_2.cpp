@@ -23,3 +23,13 @@ TEST(Data_Array_2, full_precision)
   Data_Array_2 test(array_2);
   ASSERT_EQ(test.data(), "3.141592653589793 1234567 \n");
 }
+
+TEST(Data_Array_2, default_constructed_array_is_empty)
+{
+  Array_2 array_2;
+  ASSERT_EQ(array_2.I_size(), 0);
+  ASSERT_EQ(array_2.J_size(), 0);
+
+  Data_Array_2 test(array_2);
+  ASSERT_EQ(test.data(), "");
+}

@@ -2,9 +2,12 @@
 #include "GnuPlotScripting/global_config.hpp"
 
 #include <cassert>
+#include <cstdio>
+#include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include <set>
+#include <stdexcept>
 
 namespace GnuPlotScripting
 {
@@ -65,6 +68,30 @@ namespace GnuPlotScripting
 
   namespace
   {
+    // Quotes a file name for the shell that std::system() runs
+    std::string
+    shell_quoted(const std::filesystem::path& filename)
+    {
+      const std::string name = filename.string();
+#if defined(_WIN32)
+      // cmd.exe: a file name cannot contain a double quote
+      return "\"" + name + "\"";
+#else
+      // POSIX shell: nothing is interpreted between single quotes,
+      // and a single quote is written as '\''
+      std::string quoted = "'";
+      for (const char c : name)
+      {
+        if (c == '\'')
+          quoted += "'\\''";
+        else
+          quoted += c;
+      }
+      quoted += '\'';
+      return quoted;
+#endif
+    }
+
     struct Script_File_Interface_Impl : public Script::Interface
     {
       std::filesystem::path _filename;
@@ -85,13 +112,31 @@ namespace GnuPlotScripting
 
       Script_File_Interface_Impl(const std::filesystem::path& filename,
                                  Script_File_Mode_Enum script_file_mode)
-          : _filename(filename), _script_file_mode(script_file_mode), _file{_filename.c_str()}
+          : _filename(filename), _script_file_mode(script_file_mode), _file{_filename}
       {
-        assert(_file.is_open());
+        if (not _file.is_open())
+        {
+          throw std::runtime_error(
+              fmt::format("GnuPlotScripting: cannot create the script file {}", _filename.string()));
+        }
       }
       ~Script_File_Interface_Impl()
       {
         _file.close();
+
+        // A destructor must not throw
+        try
+        {
+          run_gnuplot();
+        }
+        catch (...)
+        {
+        }
+      }
+
+      void
+      run_gnuplot() const
+      {
 
         std::optional<Script_File_Mode_Enum> script_file_mode = _script_file_mode;
         if (global_config().script_file_mode().has_value())
@@ -104,10 +149,10 @@ namespace GnuPlotScripting
         switch (*script_file_mode)
         {
           case Script_File_Mode_Enum::Persistent:
-            command = fmt::format("{} -p \"{}\"", global_config().gnuplot_exe(), _filename.c_str());
+            command = fmt::format("{} -p {}", global_config().gnuplot_exe(), shell_quoted(_filename));
             break;
           case Script_File_Mode_Enum::Silent:
-            command = fmt::format("{} \"{}\"", global_config().gnuplot_exe(), _filename.c_str());
+            command = fmt::format("{} {}", global_config().gnuplot_exe(), shell_quoted(_filename));
             break;
           default:
             return;
@@ -136,7 +181,7 @@ namespace GnuPlotScripting
   {
     if (global_config().has_logger())
     {
-      global_config().set_log_message(fmt::format("Created  : {}", filename.c_str()).c_str());
+      global_config().set_log_message(fmt::format("Created  : {}", filename.string()).c_str());
     }
   }
 
@@ -144,9 +189,9 @@ namespace GnuPlotScripting
   // Script_Pipe //
   /////////////////
   //
-  // NOTE: the WIN32 branches below have never been tested
-  //      - #ifdef WIN32 _pclose(fp)
-  //      - #ifdef WIN32 _popen("gnuplot.exe", "w")
+  // NOTE: the _WIN32 branches below have never been run
+  //      - _pclose(fp)
+  //      - _popen("gnuplot.exe", "w")
   // etc... see https://stackoverflow.com/a/8249232/2001017
   //
 
@@ -157,7 +202,7 @@ namespace GnuPlotScripting
       static void
       close_pipe(std::FILE* fp)
       {
-#if defined(WIN32)
+#if defined(_WIN32)
         _pclose(fp);
 #else
         pclose(fp);
@@ -176,7 +221,7 @@ namespace GnuPlotScripting
           cmd += " -p";
         }
 
-#if defined(WIN32)
+#if defined(_WIN32)
         fp = _popen(cmd.c_str(), "w");
 #else
         fp = popen(cmd.c_str(), "w");
@@ -184,11 +229,8 @@ namespace GnuPlotScripting
 
         if (fp == nullptr)
         {
-          if (global_config().has_logger())
-          {
-            global_config().set_log_message(
-                fmt::format("Cannot popen GnuPlot executable {}", cmd).c_str());
-          }
+          throw std::runtime_error(
+              fmt::format("GnuPlotScripting: cannot start gnuplot with: {}", cmd));
         }
         return fp;
       }
@@ -200,11 +242,7 @@ namespace GnuPlotScripting
       write(const std::string& s)
       {
         assert(_pipe);
-#if defined(WIN32)
-        _fputs(s.c_str(), _pipe.get());
-#else
-        fputs(s.c_str(), _pipe.get());
-#endif
+        std::fputs(s.c_str(), _pipe.get());
       }
 
       void
@@ -212,11 +250,7 @@ namespace GnuPlotScripting
 
       {
         assert(_pipe);
-#if defined(WIN32)
-        _fflush(_pipe.get());
-#else
-        fflush(_pipe.get());
-#endif
+        std::fflush(_pipe.get());
       }
 
       Script_Pipe_Interface_Impl(Script_Pipe_Mode_Enum script_pipe_mode)

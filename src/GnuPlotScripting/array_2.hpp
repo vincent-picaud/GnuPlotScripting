@@ -1,7 +1,7 @@
 #pragma once
 
-#include <bits/c++config.h>
 #include <cassert>
+#include <cstddef>
 #include <vector>
 
 namespace GnuPlotScripting
@@ -26,7 +26,7 @@ namespace GnuPlotScripting
   class Array_2
   {
     std::vector<double> _array;
-    std::size_t _I_size, _J_size;
+    std::size_t _I_size = 0, _J_size = 0;
 
     // column-major storage
     std::size_t

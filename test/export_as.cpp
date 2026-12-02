@@ -61,3 +61,12 @@ TEST(Export_As, EPSLATEX_header)
   EXPECT_EQ(EPSLATEX().set_header("\\usepackage{amsmath} \\newcommand{\\it}{l'x}").export_as("file"),
             ans);
 }
+
+TEST(Export_As, extension_is_replaced_and_directory_kept)
+{
+  char ans[] =
+      "set terminal push\nset terminal png \nset output 'out/dir/file.png'\nreplot\nset terminal "
+      "pop\n";
+
+  EXPECT_EQ(PNG().export_as("out/dir/file.dat"), ans);
+}

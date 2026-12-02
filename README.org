@@ -58,6 +58,13 @@ Windows too, but I haven't checked yet: feedback is welcome!
      - The build fetches up-to-date {fmt} and googletest versions when
        they are not installed on your system.
      - Continuous integration now runs on GitHub Actions.
+     - =Script_File= and =Script_Pipe= throw a =std::runtime_error=
+       when the script file cannot be created or gnuplot cannot be
+       started (instead of failing silently in release builds).
+     - Script file names are safely quoted when gnuplot runs them.
+     - =Data_Supervised= keeps the order of the samples within each
+       category.
+     - Several fixes for Windows and clang builds.
      - Floating point data is now written with full precision (it
        used to be rounded to 6 significant digits).
      - =EPSLATEX=: LaTeX headers keep their backslashes, and an empty
@@ -813,6 +820,9 @@ Script_File(const std::filesystem::path& filename,
     you can see the result. Note that this window is *not* an active
     gnuplot session: you *cannot* interact with the plot.
 
+If the script file cannot be created (say, its directory doesn't
+exist), the constructor throws a =std::runtime_error=.
+
 *Tip:* to get an interactive gnuplot session, replay your script with:
 #+BEGIN_SRC sh :eval never
 gnuplot filename.gp -
@@ -840,6 +850,9 @@ happens when the object is destroyed:
 - =Script_Pipe_Mode_Enum::Not_Persistent= closes the window.
 - =Script_Pipe_Mode_Enum::Persistent= keeps the window open, but
   inactive.
+
+If gnuplot cannot be started, the constructor throws a
+=std::runtime_error=.
 
 ** Global_Config class
 

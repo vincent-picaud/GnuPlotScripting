@@ -22,23 +22,15 @@ namespace GnuPlotScripting
   //
   namespace
   {
-    // Note: filename is taken by value, as replace_filename()
+    // Replaces the extension of filename (or removes it if
+    // new_extension is empty). The directory is kept.
+    //
+    // Note: filename is taken by value, as replace_extension()
     // modifies it
     std::filesystem::path
     change_filename_extension(std::filesystem::path filename, const std::string& new_extension)
     {
-      std::string filename_no_ext_as_string = filename.stem();
-
-      if (new_extension.empty())
-      {
-        return filename_no_ext_as_string;
-      }
-
-      if (new_extension.front() != '.') filename_no_ext_as_string += '.';
-
-      filename_no_ext_as_string += new_extension;
-
-      return filename.replace_filename(filename_no_ext_as_string);
+      return filename.replace_extension(new_extension);
     }
 
     // Quotes a string for gnuplot with single quotes: backslashes are
@@ -66,7 +58,7 @@ namespace GnuPlotScripting
 
       if (global_config().has_logger())
       {
-        global_config().set_log_message(fmt::format("Exported : {}", filename_ext.c_str()).c_str());
+        global_config().set_log_message(fmt::format("Exported : {}", filename_ext.string()).c_str());
       }
 
       return fmt::format(

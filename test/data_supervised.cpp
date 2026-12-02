@@ -1,6 +1,7 @@
 #include "GnuPlotScripting/data_supervised.hpp"
 #include <gtest/gtest.h>
 #include <array>
+#include <sstream>
 #include <vector>
 
 using namespace GnuPlotScripting;
@@ -30,4 +31,30 @@ TEST(Data_Supervised, full_precision)
   Data_Supervised test(Y, X);
 
   ASSERT_EQ(test.data(), "1234567 0 \n\n\n3.141592653589793 1 \n");
+}
+
+TEST(Data_Supervised, samples_of_a_category_keep_their_order)
+{
+  // enough samples for std::sort not to be a stable insertion sort
+  const std::size_t n = 200;
+  std::vector<int> X(n), Y(n);
+  for (std::size_t i = 0; i < n; ++i)
+  {
+    X[i] = int(i);
+    Y[i] = int((7 * i) % 3);
+  }
+
+  Data_Supervised test(Y, X);
+
+  std::stringstream expected;
+  for (int category = 0; category < 3; ++category)
+  {
+    if (category > 0) expected << "\n\n";
+    for (std::size_t i = 0; i < n; ++i)
+    {
+      if (Y[i] == category) expected << X[i] << " " << Y[i] << " \n";
+    }
+  }
+  ASSERT_EQ(test.data(), expected.str());
+  ASSERT_EQ(test.index_size(), 3);
 }

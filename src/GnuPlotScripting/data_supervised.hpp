@@ -95,7 +95,8 @@ namespace GnuPlotScripting
     //
     std::vector<std::size_t> indirection(I_size);
     std::iota(indirection.begin(), indirection.end(), 0);
-    std::sort(indirection.begin(), indirection.end(), [&](size_t i, size_t j) {
+    // stable: samples of a same category keep their order
+    std::stable_sort(indirection.begin(), indirection.end(), [&](size_t i, size_t j) {
       return category_vector[i] < category_vector[j];
     });
 

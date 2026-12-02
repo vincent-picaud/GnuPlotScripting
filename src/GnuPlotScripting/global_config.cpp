@@ -19,7 +19,7 @@ namespace GnuPlotScripting
     std::function<void(const char* const msg)> _f{default_logger};
     std::optional<Script_File_Mode_Enum> _script_file_mode{};
     std::string _gnuplot_exe
-#if defined(WIN32)
+#if defined(_WIN32)
         = "gnuplot.exe";
 #else
         = "gnuplot";
