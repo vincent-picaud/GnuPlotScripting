@@ -64,7 +64,8 @@ Windows too, but I haven't checked yet: feedback is welcome!
      - Script file names are safely quoted when gnuplot runs them.
      - =Data_Supervised= keeps the order of the samples within each
        category.
-     - Several fixes for Windows and clang builds.
+     - Several fixes for Windows and clang builds. Windows (MSVC) is
+       now checked by the continuous integration.
      - Floating point data is now written with full precision (it
        used to be rounded to 6 significant digits).
      - =EPSLATEX=: LaTeX headers keep their backslashes, and an empty
@@ -123,6 +124,12 @@ find the examples in the =build/examples/= directory.
 No need to install {fmt} or googletest yourself: if meson doesn't find
 them on your system, it downloads them for you (see the =.wrap= files
 of the =subprojects/= directory).
+
+*On Windows* with MSVC, build a static library: the library doesn't
+export its symbols, so a DLL would be of no use.
+#+BEGIN_SRC sh :eval never
+meson setup build -Ddefault_library=static
+#+END_SRC
 
 To install the library:
 #+BEGIN_SRC sh :eval never
@@ -270,6 +277,7 @@ cat $(pwd)/examples/array_2.cpp
 #include "GnuPlotScripting/array_2.hpp"
 #include "GnuPlotScripting/GnuPlotScripting.hpp"
 
+#include <cmath>
 #include <iostream>
 
 using namespace GnuPlotScripting;
@@ -313,8 +321,10 @@ cat $(pwd)/examples/histogram.cpp
 #+begin_src cpp :eval never
 #include "GnuPlotScripting/GnuPlotScripting.hpp"
 
+#include <cassert>
 #include <iostream>
 #include <random>
+#include <vector>
 
 using namespace GnuPlotScripting;
 
@@ -444,6 +454,7 @@ cat $(pwd)/examples/density_plot.cpp
 #include "GnuPlotScripting/GnuPlotScripting.hpp"
 
 #include <array>
+#include <cstdlib>
 #include <iostream>
 
 using namespace GnuPlotScripting;

@@ -114,7 +114,7 @@ namespace GnuPlotScripting
                                  Script_File_Mode_Enum script_file_mode)
           : _filename(filename), _script_file_mode(script_file_mode), _file{_filename}
       {
-        if (not _file.is_open())
+        if (!_file.is_open())
         {
           throw std::runtime_error(
               fmt::format("GnuPlotScripting: cannot create the script file {}", _filename.string()));
@@ -211,7 +211,7 @@ namespace GnuPlotScripting
       static std::FILE*
       open_gnuplot_pipe(const Script_Pipe_Mode_Enum persistent)
       {
-        assert((persistent == Script_Pipe_Mode_Enum::Persistent) or
+        assert((persistent == Script_Pipe_Mode_Enum::Persistent) ||
                (persistent == Script_Pipe_Mode_Enum::Not_Persistent));
 
         std::FILE* fp;

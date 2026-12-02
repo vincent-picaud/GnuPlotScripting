@@ -1,6 +1,7 @@
 #include "GnuPlotScripting/array_2.hpp"
 #include "GnuPlotScripting/GnuPlotScripting.hpp"
 
+#include <cmath>
 #include <iostream>
 
 using namespace GnuPlotScripting;

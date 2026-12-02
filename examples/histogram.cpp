@@ -1,7 +1,9 @@
 #include "GnuPlotScripting/GnuPlotScripting.hpp"
 
+#include <cassert>
 #include <iostream>
 #include <random>
+#include <vector>
 
 using namespace GnuPlotScripting;
 

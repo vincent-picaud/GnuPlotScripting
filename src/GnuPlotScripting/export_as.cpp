@@ -84,7 +84,7 @@ namespace GnuPlotScripting
     std::string
     free_form_to_string(const std::string& option)
     {
-      if (not option.empty())
+      if (!option.empty())
       {
         return option + " ";
       }

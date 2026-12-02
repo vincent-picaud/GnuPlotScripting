@@ -37,7 +37,7 @@ namespace GnuPlotScripting
     bool
     check_index(const std::size_t i, const std::size_t j) const noexcept
     {
-      return i < _I_size and j < _J_size;
+      return i < _I_size && j < _J_size;
     }
 
    public:

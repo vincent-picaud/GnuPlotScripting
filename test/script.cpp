@@ -61,7 +61,7 @@ TEST(Script_File, throws_if_the_file_cannot_be_created)
                std::runtime_error);
 }
 
-#if not defined(_WIN32)
+#if !defined(_WIN32)
 TEST(Script_File, file_name_is_quoted_for_the_shell)
 {
   // "test -f" stands for gnuplot: it succeeds only if the shell

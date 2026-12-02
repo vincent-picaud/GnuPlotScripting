@@ -51,3 +51,33 @@ jobs:
 
       - name: Test
         run: meson test -C build --print-errorlogs
+
+  windows:
+    name: MSVC, wraps
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Install meson and ninja
+        run: pip install meson ninja
+
+      # Puts cl.exe and the Windows SDK in the environment
+      - uses: ilammy/msvc-dev-cmd@v1
+
+      # The library exports no symbol (no __declspec(dllexport)), so on
+      # Windows it must be built as a static library
+      - name: Configure
+        env:
+          CXX: cl
+        run: meson setup build --wrap-mode=forcefallback -Ddefault_library=static
+
+      - name: Build
+        run: meson compile -C build
+
+      - name: Test
+        run: meson test -C build --print-errorlogs
