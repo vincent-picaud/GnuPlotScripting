@@ -54,6 +54,12 @@ Windows too, but I haven't checked yet: feedback is welcome!
 
 ** News
 
+   - [2026-12-04 Fri] \\
+     - *Version v1.4.0*
+     - The library can also be built, tested and installed with CMake
+       (see *Installation*). Use it in your CMake project with
+       =find_package(GnuPlotScripting)= or =FetchContent=.
+
    - [2026-12-02 Wed] \\
      - *Version v1.3.0*
      - =Script_Pipe= throws a =std::runtime_error= when gnuplot stops
@@ -202,7 +208,7 @@ When {fmt} was downloaded, it is installed with the library.
 Once the library is installed, use =find_package()=:
 
 #+BEGIN_SRC cmake :eval never
-find_package(GnuPlotScripting 1.3 REQUIRED)
+find_package(GnuPlotScripting 1.4 REQUIRED)
 
 add_executable(my_program my_program.cpp)
 target_link_libraries(my_program PRIVATE GnuPlotScripting::GnuPlotScripting)
@@ -218,15 +224,14 @@ for you:
 include(FetchContent)
 FetchContent_Declare(GnuPlotScripting
   GIT_REPOSITORY https://github.com/vincent-picaud/GnuPlotScripting.git
-  GIT_TAG master)
+  GIT_TAG v1.4.0)
 FetchContent_MakeAvailable(GnuPlotScripting)
 
 add_executable(my_program my_program.cpp)
 target_link_libraries(my_program PRIVATE GnuPlotScripting::GnuPlotScripting)
 #+END_SRC
 
-CMake support came after v1.3.0: =GIT_TAG= must name a later
-release or commit.
+CMake support came with v1.4.0: older tags can't be used here.
 
 In that case, the tests and the examples of GnuPlotScripting are not
 built. =add_subdirectory()= works the same way.

@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 project(GnuPlotScripting
-  VERSION 1.3.0
+  VERSION 1.4.0
   DESCRIPTION "Easy creation of gnuplot scripts from C++"
   HOMEPAGE_URL "https://github.com/vincent-picaud/GnuPlotScripting"
   LANGUAGES CXX)
