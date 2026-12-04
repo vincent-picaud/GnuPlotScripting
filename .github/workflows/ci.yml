@@ -55,6 +55,49 @@ jobs:
       - name: Test
         run: meson test -C build --print-errorlogs
 
+  cmake:
+    name: CMake, ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # fmt and googletest downloaded by FetchContent
+          - name: gcc, fetched dependencies
+            os: ubuntu-24.04
+            packages: ""
+            cmake_args: -DGNUPLOTSCRIPTING_FETCH_DEPS=ALWAYS
+          # fmt and googletest from the system packages, shared library
+          - name: gcc, system fmt and gtest, shared
+            os: ubuntu-24.04
+            packages: libfmt-dev libgtest-dev
+            cmake_args: -DGNUPLOTSCRIPTING_FETCH_DEPS=NEVER -DBUILD_SHARED_LIBS=ON
+          # The library exports no symbol (no __declspec(dllexport)),
+          # so on Windows it stays static (the CMake default)
+          - name: MSVC, fetched dependencies
+            os: windows-latest
+            packages: ""
+            cmake_args: -DGNUPLOTSCRIPTING_FETCH_DEPS=ALWAYS
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          # gnuplot-nox: the tests run the generated scripts through gnuplot
+          sudo apt-get install --yes --no-install-recommends cmake ninja-build gnuplot-nox ${{ matrix.packages }}
+
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release ${{ matrix.cmake_args }}
+
+      - name: Build
+        run: cmake --build build --config Release
+
+      - name: Test
+        run: ctest --test-dir build --build-config Release --output-on-failure
+
   windows:
     name: MSVC, wraps
     runs-on: windows-latest
